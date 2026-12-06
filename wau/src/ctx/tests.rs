@@ -4,7 +4,7 @@ use tempfile::tempdir;
 use super::*;
 
 fn global_config_in(dir: &std::path::Path) -> GlobalConfig {
-    let mut config = GlobalConfig::defaults();
+    let mut config = GlobalConfig::defaults(&libwau::config::PlatformDirs::default());
     config.dirs = libwau::config::Dirs {
         cache: dir.join("cache"),
         config: dir.join("config"),

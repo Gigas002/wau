@@ -2,6 +2,8 @@
 
 use std::{path::Path, sync::Arc, time::Duration};
 
+use crate::clock::{Clock, SystemClock};
+
 mod cache;
 #[cfg(test)]
 mod tests;
@@ -9,8 +11,11 @@ mod tests;
 /// A fetched HTTP response.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HttpResponse {
+    /// The status code.
     pub status: u16,
+    /// The headers, in the order received.
     pub headers: Vec<(String, String)>,
+    /// The body.
     pub body: Vec<u8>,
 }
 
@@ -32,12 +37,20 @@ pub enum CacheTtl {
 /// reads), 501 (Not Implemented — GitHub mislabels out-of-range as this).
 const ALLOWED_CACHE_STATUSES: [u16; 3] = [200, 206, 501];
 
+/// A request that failed.
 #[derive(Debug, thiserror::Error)]
 pub enum HttpError {
+    /// The request itself failed (connection, TLS, timeout, body).
     #[error("request: {}", with_causes(.0))]
     Reqwest(#[from] reqwest::Error),
+    /// The server answered with a status the caller can't use.
     #[error("HTTP status {status} for {url}")]
-    Status { status: u16, url: String },
+    Status {
+        /// The status code.
+        status: u16,
+        /// The URL requested.
+        url: String,
+    },
 }
 
 /// `err` followed by its `source()` chain (`a: b: c`). `reqwest`'s own
@@ -88,13 +101,23 @@ impl HttpClient {
     /// Caches responses under `cache_dir` per call site's requested
     /// [`CacheTtl`].
     pub fn with_cache_dir(cache_dir: &Path) -> Result<Self, HttpError> {
+        Self::with_cache_dir_and_clock(cache_dir, Arc::new(SystemClock))
+    }
+
+    /// Like [`Self::with_cache_dir`], with entries expiring by `clock`.
+    pub fn with_cache_dir_and_clock(
+        cache_dir: &Path,
+        clock: Arc<dyn Clock>,
+    ) -> Result<Self, HttpError> {
         Ok(Self {
             default: build_client(false)?,
             cloudflare_compat: build_client(true)?,
-            cache: Some(Arc::new(cache::Cache::new(&cache_dir.join("http")))),
+            cache: Some(Arc::new(cache::Cache::new(&cache_dir.join("http"), clock))),
         })
     }
 
+    /// `GET`s `url` with `headers`, through the cache as `ttl` allows. A `403` from CloudFlare
+    /// is retried once with TLS 1.3 forced.
     pub async fn get(
         &self,
         url: &str,
@@ -134,6 +157,8 @@ impl HttpClient {
         Ok(response)
     }
 
+    /// `POST`s `body` to `url` with `headers`, through the cache as `ttl` allows. A `403`
+    /// from CloudFlare is retried once with TLS 1.3 forced.
     pub async fn post(
         &self,
         url: &str,
@@ -314,7 +339,11 @@ fn cache_key(method: &str, url: &str, headers: &[(&str, &str)]) -> String {
 
 fn build_client(cloudflare_compat: bool) -> Result<reqwest::Client, HttpError> {
     // reqwest is built without a crypto provider (no AWS-LC); use ring. This
-    // fails only when one is installed already, which is the goal.
+    // fails only when one is installed already, which is the goal. rustls
+    // deprecates ring's provider for lacking post-quantum key exchange; the
+    // only bundled one that has it is AWS-LC, kept out on purpose
+    // (docs/DECISIONS.md, 2026-12-06).
+    #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
     let mut builder = reqwest::Client::builder()
         .user_agent(user_agent())

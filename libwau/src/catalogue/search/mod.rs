@@ -18,6 +18,7 @@ use crate::model::Flavour;
 #[cfg(test)]
 mod tests;
 
+/// How a search treats installed addons.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FilterInstalled {
     /// No filtering by install state.
@@ -31,11 +32,17 @@ pub enum FilterInstalled {
     ExcludeFromAllSources,
 }
 
+/// What a search looks for and how many it returns.
 pub struct SearchOptions<'a> {
+    /// The most results to return.
     pub limit: usize,
+    /// The sources to search; all when empty.
     pub sources: &'a [String],
+    /// A source whose entries rank first.
     pub prefer_source: Option<&'a str>,
+    /// Only entries updated since then.
     pub start_date: Option<Timestamp>,
+    /// How installed addons are treated.
     pub filter_installed: FilterInstalled,
 }
 

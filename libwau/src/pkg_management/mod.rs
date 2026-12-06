@@ -28,12 +28,19 @@ mod tests;
 /// The shared, read-only collaborators every orchestration function needs.
 /// `LockFile` is passed separately since mutating operations need `&mut`.
 pub struct Ctx<'a> {
+    /// The HTTP client.
     pub http: &'a HttpClient,
+    /// The enabled sources.
     pub sources: &'a [Box<dyn Resolver>],
+    /// Shared so the same archive is downloaded once.
     pub download_locks: &'a DownloadLocks,
+    /// The profile's `Interface/AddOns` directory.
     pub addon_dir: &'a Path,
+    /// The cache root.
     pub cache_dir: &'a Path,
+    /// Where downloads report their progress.
     pub progress: &'a ProgressBus,
+    /// The profile's game flavour.
     pub flavour: Flavour,
     /// Whether replaced and removed addon folders are trashed or deleted outright.
     pub removal: Removal,
@@ -42,16 +49,25 @@ pub struct Ctx<'a> {
 /// A successful package operation outcome.
 #[derive(Debug, Clone)]
 pub enum Outcome {
+    /// A package was installed.
     PkgInstalled {
+        /// The package.
         pkg: Pkg,
+        /// Only planned, nothing written.
         dry_run: bool,
     },
+    /// A package was updated.
     PkgUpdated {
+        /// The package before.
         old: Pkg,
+        /// The package after.
         new: Box<Pkg>,
+        /// Only planned, nothing written.
         dry_run: bool,
     },
+    /// A package was removed.
     PkgRemoved {
+        /// The package removed.
         pkg: Pkg,
     },
 }
@@ -673,7 +689,9 @@ pub async fn install(
 
 /// What `update` targets — every installed package, or a specific list.
 pub enum UpdateTarget {
+    /// Every installed package.
     All,
+    /// These packages only.
     Specific(Vec<Defn>),
 }
 
@@ -685,6 +703,7 @@ pub enum UpdateTarget {
 /// old-version-to-new-version diff and get user confirmation before any
 /// network download or disk mutation happens.
 pub struct UpdatePlan {
+    /// What was decided without a download, by definition.
     pub results: HashMap<Defn, AnyOutcome<Outcome>>,
     updatables: HashMap<Defn, (Option<Pkg>, PkgCandidate)>,
 }

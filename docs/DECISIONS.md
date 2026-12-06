@@ -1,0 +1,84 @@
+# Decisions
+
+Why wau is the way it is. One entry per decision: dependencies above all
+(ARCHITECTURE.md §10.2), but also layouts, formats and trade-offs a newcomer would
+question. Newest last. When a decision is reversed, add a new entry and point the old one
+to it; don't delete history.
+
+Format:
+
+```markdown
+## <YYYY-MM-DD> <short title>
+
+**Decision**: <what>. **Why**: <the reason, the constraint>. **Alternatives**: <what else
+was considered, and why not>. **Cost**: <weight, binary size, lock-in>, if any.
+```
+
+---
+
+## 2026-12-05 The target architecture, from the rust template
+
+### Layers and crate rules
+
+**Decision** (the user, through the QA selector): wau follows the rust template's layers
+(ARCHITECTURE.md §1.1): `libwau` holds the domain and the use cases together (one frontend
+shares them, so a separate use-case crate would add nothing yet). The crate rules are
+[CRATES.md](CRATES.md), checked by the template's `scripts/check_crates.py`; the crates
+stay at the repository root and keep their names. **Why**: the frontends only read input
+and draw, so behaviour is the same everywhere and tested without a UI; the compiler
+enforces the boundaries. **Alternatives**: moving every crate into `crates/` (path churn
+for CI and packaging), a use-case crate in every repository (busywork for one frontend).
+**Cost**: the refactor in ARCHITECTURE.md §0.
+
+### Fakes at ports, no mock library
+
+**Decision**: what tests can't use for real (time, input, a terminal, a service) sits behind
+a port with a hand-written fake (ARCHITECTURE.md §7.7). **Why**: mocks pin how code works
+inside and break on every refactor; fakes are asserted on results.
+
+### Questions through the QA selector, up front
+
+**Decision** (the user): agents ask every open question before a job, in the question
+selector, each option with its pros and cons, the recommended one first (AGENTS.md rule
+9); a point enters the docs only once agreed there (rule 12). **Why**: the user decides
+what matters once, with the trade-offs in view, instead of finding a guess in the code.
+
+### Dependabot: one grouped pull request
+
+**Decision** (the user): dependabot groups every Cargo update, majors included, into one
+weekly pull request, and every GitHub Actions update into another. **Why**: one pull
+request a week to review, and the lockfile moves as a whole. **Alternatives**: majors in
+pull requests of their own (more pull requests). **Cost**: a major that breaks the build
+holds the whole group until it's fixed in that pull request.
+
+## 2026-12-06 TLS stays on ring despite rustls' deprecation
+
+**Decision**: rustls 0.23.48 deprecates `crypto::ring::default_provider` because ring has
+no post-quantum key exchange; `http::build_client` keeps it, allowing the warning at that
+one call. **Why**: the bundled provider that has post-quantum key exchange is AWS-LC, a C
+library that needs cmake and is the slowest crate in the build. wau only downloads public
+addons, so harvest-now-decrypt-later attacks don't threaten anything secret except API
+tokens, which are short-lived and revocable. **Alternatives**: AWS-LC (slow build, C
+toolchain), a third-party pure-Rust provider (less audited). **Cost**: the connections use
+classical X25519 key exchange. Revisit when ring gains ML-KEM or rustls 0.24 ships.
+
+## 2026-12-06 The frontend finds the platform's directories
+
+**Decision**: libwau takes the platform's config, cache and home directories as a
+`PlatformDirs` value; wau's `ctx::platform_dirs` fills it from `dirs`. libwau keeps the
+rest: wau's subfolder, the `.` fallback, `~` expansion. **Why**: `dirs` is restricted to
+the frontend (CRATES.md), and a library that reads the environment can't be tested without
+the real home: one test read the developer's `~/.config/wau`. **Alternatives**: the
+frontend passing wau's own directories, fully resolved (moves the fallback and `~` rules
+out of libwau, where the config's `[paths]` are read). **Cost**: three of libwau's
+`GlobalConfig` constructors take one more argument.
+
+## 2026-12-06 The prompts are a port
+
+**Decision**: the commands ask through `prompts::Prompter` (confirm, select, read a line);
+the binary passes `prompts::Terminal` (inquire and stdin), the tests a
+`testing::ScriptedPrompter`. Each question a command asks is a function over the port.
+**Why**: the questions decide what gets installed, and nothing tested them: inquire needs
+a terminal (ARCHITECTURE.md §7.7). **Alternatives**: a pty harness driving the binary
+(the commands that ask need the network first). **Cost**: one more argument down to the
+three commands that ask.

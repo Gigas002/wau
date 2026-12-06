@@ -20,8 +20,11 @@ mod tests;
 /// An on-disk addon folder with a parsed `.toc` file.
 #[derive(Debug, Clone)]
 pub struct AddonFolder {
+    /// Where the folder is.
     pub path: PathBuf,
+    /// Its parsed `.toc` file.
     pub toc: TocFile,
+    /// The folder's name.
     pub name: String,
 }
 
@@ -193,7 +196,9 @@ pub fn get_unreconciled_folders(
 /// `Defn` candidates they resolved to.
 #[derive(Debug, Clone)]
 pub struct MatcherGroup {
+    /// The folders matched together.
     pub folders: Vec<AddonFolder>,
+    /// The candidate definitions, best first.
     pub defns: Vec<Defn>,
 }
 

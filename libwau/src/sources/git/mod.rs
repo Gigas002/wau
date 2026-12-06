@@ -41,6 +41,7 @@ struct AddBuild {
     build: String,
 }
 
+/// The `git` source: addons built from git checkouts by `addbuild.toml` recipes.
 pub struct GitResolver {
     /// `<config-dir>/addbuilds` — one subdirectory per addon, each holding
     /// an `addbuild.toml` and its build script.
@@ -51,6 +52,7 @@ pub struct GitResolver {
 }
 
 impl GitResolver {
+    /// With the recipes' directory and the cache for checkouts and built zips.
     pub fn new(addbuilds_dir: PathBuf, cache_dir: PathBuf) -> Self {
         Self {
             addbuilds_dir,

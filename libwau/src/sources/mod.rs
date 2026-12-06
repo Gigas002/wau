@@ -36,14 +36,23 @@ pub mod wowinterface;
 /// A resolved addon, not yet persisted.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PkgCandidate {
+    /// The source's id for the addon.
     pub id: String,
+    /// The URL slug.
     pub slug: String,
+    /// The display name.
     pub name: String,
+    /// A one-line summary.
     pub description: String,
+    /// The addon's page.
     pub url: String,
+    /// Where the release's archive is.
     pub download_url: String,
+    /// When the release was published.
     pub date_published: Timestamp,
+    /// The release's version.
     pub version: String,
+    /// Where the release's changelog is.
     pub changelog_url: String,
     /// Dependency ids, within the same source.
     pub deps: Vec<String>,
@@ -74,6 +83,7 @@ impl From<std::io::Error> for Failure {
 /// A remote addon source: search/resolve metadata + artifact retrieval.
 #[async_trait::async_trait]
 pub trait Resolver: Send + Sync {
+    /// The source's static description.
     fn metadata(&self) -> SourceMetadata;
 
     /// Why this source is unusable right now (e.g. a required token is
@@ -237,12 +247,16 @@ pub(crate) fn percent_encode(s: &str) -> String {
 /// one reports [`Resolver::get_disabled_reason`] when it's absent.
 #[derive(Debug, Clone, Default)]
 pub struct SourceConfig {
+    /// The CurseForge (CFCore) API key.
     pub cfcore_api_key: Option<SecretString>,
     /// Self-hosted CFCore-compatible proxy URL, overriding the default
     /// `https://api.curseforge.com/v1`.
     pub cfcore_api_url: Option<String>,
+    /// The GitHub token.
     pub github_token: Option<SecretString>,
+    /// How the `github` source makes its requests.
     pub github_handler: GitHubHandler,
+    /// The Wago Addons API key.
     pub wago_addons_token: Option<SecretString>,
     /// `<config-dir>/addbuilds` — where the `git` source looks up
     /// `<addname>/addbuild.toml` recipes.

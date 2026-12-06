@@ -7,12 +7,16 @@
 use std::{
     hash::{Hash, Hasher},
     path::{Path, PathBuf},
-    time::{SystemTime, UNIX_EPOCH},
+    sync::Arc,
 };
 
 use serde::{Deserialize, Serialize};
 
 use super::{CacheTtl, HttpResponse};
+use crate::clock::Clock;
+
+#[cfg(test)]
+mod tests;
 
 #[derive(Debug, Serialize, Deserialize)]
 struct Meta {
@@ -24,13 +28,21 @@ struct Meta {
 
 pub(super) struct Cache {
     dir: PathBuf,
+    /// What entries' expiry is measured against.
+    clock: Arc<dyn Clock>,
 }
 
 impl Cache {
-    pub(super) fn new(dir: &Path) -> Self {
+    pub(super) fn new(dir: &Path, clock: Arc<dyn Clock>) -> Self {
         Self {
             dir: dir.to_owned(),
+            clock,
         }
+    }
+
+    /// Milliseconds since the epoch, as stored in an entry's `expires_at`.
+    fn now_millis(&self) -> i64 {
+        i64::try_from(self.clock.now().as_millis()).unwrap_or(i64::MAX)
     }
 
     fn entry_paths(&self, key: &str) -> (PathBuf, PathBuf) {
@@ -47,7 +59,7 @@ impl Cache {
         let meta: Meta = serde_json::from_slice(&meta_bytes).ok()?;
 
         if let Some(expires_at) = meta.expires_at
-            && expires_at <= now_millis()
+            && expires_at <= self.now_millis()
         {
             let _ = tokio::fs::remove_file(&meta_path).await;
             let _ = tokio::fs::remove_file(&body_path).await;
@@ -66,7 +78,7 @@ impl Cache {
         let expires_at = match ttl {
             CacheTtl::Never => return,
             CacheTtl::Indefinite => None,
-            CacheTtl::For(duration) => Some(now_millis() + duration.as_millis() as i64),
+            CacheTtl::For(duration) => Some(self.now_millis() + duration.as_millis() as i64),
         };
         let Ok(meta_bytes) = serde_json::to_vec(&Meta {
             status: response.status,
@@ -92,11 +104,4 @@ fn hash_key(key: &str) -> String {
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     key.hash(&mut hasher);
     format!("{:016x}", hasher.finish())
-}
-
-fn now_millis() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_millis() as i64)
-        .unwrap_or(0)
 }

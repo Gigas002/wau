@@ -71,6 +71,7 @@ fn take_while_digits(s: &str) -> String {
     s.chars().take_while(|c| c.is_ascii_digit()).collect()
 }
 
+/// The `wowi` source: WoWInterface's API.
 #[derive(Default)]
 pub struct WowInterfaceResolver {
     #[cfg(test)]
@@ -78,6 +79,7 @@ pub struct WowInterfaceResolver {
 }
 
 impl WowInterfaceResolver {
+    /// The source.
     pub fn new() -> Self {
         Self::default()
     }

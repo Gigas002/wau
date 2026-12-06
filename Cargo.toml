@@ -6,6 +6,7 @@ resolver = "3"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync"] }
 
 [workspace.lints.rust]
+missing_docs = "warn"
 unsafe_code = "forbid"
 
 [workspace.package]
@@ -16,3 +17,6 @@ description = "World of Warcraft Addon Updater"
 keywords = ["wow", "warcraft", "cli", "addon", "updater"]
 repository = "https://github.com/Gigas002/wau"
 version = "0.2.0"
+
+[profile.release]
+strip = true

@@ -36,34 +36,56 @@ const APP_NAME: &str = "wau";
 // Errors
 // ============================================================================
 
+/// A config or profile that couldn't be read, written or used.
 #[derive(Debug, thiserror::Error)]
 pub enum ConfigError {
+    /// No config at `path`.
     #[error("config not found at {path}")]
-    NotFound { path: PathBuf },
+    NotFound {
+        /// Where it was looked for.
+        path: PathBuf,
+    },
 
+    /// Reading or writing a file failed.
     #[error("IO: {0}")]
     Io(#[from] std::io::Error),
 
+    /// A file isn't valid TOML or doesn't match the schema.
     #[error("TOML: {0}")]
     TomlDe(#[from] toml::de::Error),
 
+    /// A config couldn't be serialised.
     #[error("TOML: {0}")]
     TomlSer(#[from] toml::ser::Error),
 
+    /// A profile's name is empty.
     #[error("profile name must not be empty")]
     EmptyProfileName,
 
+    /// A profile's addon directory can't be written to.
     #[error("'{}' is not a writable directory", .path.display())]
-    AddonDirNotWritable { path: PathBuf },
+    AddonDirNotWritable {
+        /// The directory.
+        path: PathBuf,
+    },
 
+    /// The flavour can't be told from the addon directory, and the profile sets none.
     #[error("game flavour cannot be detected for '{}'; set flavour", .path.display())]
-    NoFlavourDetected { path: PathBuf },
+    NoFlavourDetected {
+        /// The addon directory.
+        path: PathBuf,
+    },
 
+    /// No profile is configured.
     #[error("no profile configured")]
     NoProfilesConfigured,
 
+    /// Several profiles are configured and none was named.
     #[error("multiple profiles configured: {}", .available.join(", "))]
-    AmbiguousProfile { available: Vec<String> },
+    AmbiguousProfile {
+        /// The configured profiles' names.
+        available: Vec<String>,
+    },
 
     #[error(
         "{} declares profile = {declared:?}, but its directory is named {directory:?} — every \
@@ -72,9 +94,13 @@ pub enum ConfigError {
          `profile` in the file (or rename the directory) so they match",
         path.display()
     )]
+    /// A profile's `profile` field doesn't match its directory's name.
     ProfileNameMismatch {
+        /// The directory's name.
         directory: String,
+        /// The `profile` field.
         declared: String,
+        /// The profile file.
         path: PathBuf,
     },
 }
@@ -92,10 +118,12 @@ pub enum ConfigError {
 pub struct SecretString(String);
 
 impl SecretString {
+    /// Wraps a secret.
     pub fn new(s: impl Into<String>) -> Self {
         Self(s.into())
     }
 
+    /// The secret itself, for the one place that sends it.
     pub fn expose(&self) -> &str {
         &self.0
     }
@@ -123,15 +151,21 @@ const REDACTED: &str = "**********";
 /// `-v` CLI flag, no `$RUST_LOG`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum LogLevel {
+    /// Errors only.
     Error,
+    /// Warnings and errors.
     #[default]
     Warn,
+    /// What wau does, and the above.
     Info,
+    /// Detail for debugging.
     Debug,
+    /// Everything.
     Trace,
 }
 
 impl LogLevel {
+    /// The level as `config.toml` spells it.
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Error => "error",
@@ -142,6 +176,7 @@ impl LogLevel {
         }
     }
 
+    /// Parses a level as `config.toml` spells it.
     pub fn parse(s: &str) -> Option<Self> {
         match s.to_ascii_lowercase().as_str() {
             "error" => Some(Self::Error),
@@ -182,15 +217,30 @@ impl<'de> Deserialize<'de> for LogLevel {
 /// (platform-conventional default, overridable via `[paths].cache`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Dirs {
+    /// Where caches go.
     pub cache: PathBuf,
+    /// Where `config.toml` and `profiles/` are.
     pub config: PathBuf,
 }
 
+/// The platform's base directories, as the frontend finds them (`dirs` on the
+/// desktop): libwau never looks them up itself. A missing one falls back to the
+/// working directory; a missing `home` leaves `~` paths as they are.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PlatformDirs {
+    /// The config base (`~/.config` on Linux); wau's is its `wau` subfolder.
+    pub config: Option<PathBuf>,
+    /// The cache base (`~/.cache` on Linux); wau's is its `wau` subfolder.
+    pub cache: Option<PathBuf>,
+    /// The home directory, which `~` stands for in paths from the config.
+    pub home: Option<PathBuf>,
+}
+
 impl Dirs {
-    fn default_dirs(cache_override: Option<PathBuf>) -> Self {
+    fn default_dirs(platform: &PlatformDirs, cache_override: Option<PathBuf>) -> Self {
         Self {
-            cache: cache_override.unwrap_or_else(cache_dir),
-            config: config_dir(),
+            cache: cache_override.unwrap_or_else(|| cache_dir(platform)),
+            config: config_dir(platform),
         }
     }
 
@@ -201,31 +251,35 @@ impl Dirs {
     }
 }
 
-/// Platform-conventional config base (e.g. `~/.config/wau` on Linux),
-/// resolved via the `dirs` crate; never an env var read in this crate's own
-/// code. [`GlobalConfig::read_from`] can point at a different config file
-/// entirely, in which case this default is never consulted.
-fn config_dir() -> PathBuf {
-    dirs::config_dir()
+/// Platform-conventional config base (e.g. `~/.config/wau` on Linux), under
+/// the platform's config directory. [`GlobalConfig::read_from`] can point at a
+/// different config file entirely, in which case this default is never consulted.
+fn config_dir(platform: &PlatformDirs) -> PathBuf {
+    platform
+        .config
+        .as_ref()
         .map(|d| d.join(APP_NAME))
         .unwrap_or_else(|| PathBuf::from("."))
 }
 
 /// Platform-conventional cache base (e.g. `~/.cache/wau` on Linux); the
 /// default when `[paths].cache` isn't set.
-fn cache_dir() -> PathBuf {
-    dirs::cache_dir()
+fn cache_dir(platform: &PlatformDirs) -> PathBuf {
+    platform
+        .cache
+        .as_ref()
         .map(|d| d.join(APP_NAME))
         .unwrap_or_else(|| PathBuf::from("."))
 }
 
-fn expand_tilde(path: PathBuf) -> PathBuf {
+/// `~` and `~/rest` under `home`; any other path, or no `home`, as it is.
+fn expand_tilde(path: PathBuf, home: Option<&Path>) -> PathBuf {
     let s = path.to_string_lossy().into_owned();
     if s == "~" {
-        return dirs::home_dir().unwrap_or(path);
+        return home.map(Path::to_path_buf).unwrap_or(path);
     }
     if let Some(rest) = s.strip_prefix("~/")
-        && let Some(home) = dirs::home_dir()
+        && let Some(home) = home
     {
         return home.join(rest);
     }
@@ -250,12 +304,16 @@ fn is_writable_dir(path: &Path) -> bool {
 // GlobalConfig
 // ============================================================================
 
+/// The sources' credentials, from `[providers]`.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct AccessTokens {
+    /// The CurseForge (CFCore) API key.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cfcore: Option<SecretString>,
+    /// The GitHub token.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub github: Option<SecretString>,
+    /// The Wago Addons API key.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wago_addons: Option<SecretString>,
 }
@@ -267,8 +325,10 @@ pub struct AccessTokens {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum GitHubHandler {
+    /// Direct requests, with the token if one is set.
     #[default]
     Token,
+    /// Through the `gh` CLI and its own login.
     Gh,
 }
 
@@ -338,11 +398,16 @@ struct GlobalConfigFile {
     providers: Option<ProvidersConfigFile>,
 }
 
+/// `config.toml`, read and resolved.
 #[derive(Debug, Clone)]
 pub struct GlobalConfig {
+    /// How verbose the logs are.
     pub log_level: LogLevel,
+    /// The sources' credentials.
     pub access_tokens: AccessTokens,
+    /// How the `github` source makes its requests.
     pub github_handler: GitHubHandler,
+    /// Where the config and the caches are.
     pub dirs: Dirs,
     /// `[removal] trash`: trash removed addon folders (the default) or delete them.
     pub removal: Removal,
@@ -350,18 +415,23 @@ pub struct GlobalConfig {
     /// [`Self::config_file_path`] return that exact path instead of
     /// reconstructing it from `dirs.config`.
     config_path_override: Option<PathBuf>,
+    /// What `~` stands for in the profiles' paths.
+    home: Option<PathBuf>,
 }
 
 impl GlobalConfig {
-    /// Built-in defaults — no disk read.
-    pub fn defaults() -> Self {
-        Self::from_file(GlobalConfigFile::default())
+    /// Built-in defaults under `platform`'s directories — no disk read.
+    pub fn defaults(platform: &PlatformDirs) -> Self {
+        Self::from_file(GlobalConfigFile::default(), platform)
     }
 
-    fn from_file(file: GlobalConfigFile) -> Self {
+    fn from_file(file: GlobalConfigFile, platform: &PlatformDirs) -> Self {
         let log_level = file.logging.and_then(|l| l.level).unwrap_or_default();
 
-        let cache_override = file.paths.and_then(|p| p.cache).map(expand_tilde);
+        let cache_override = file
+            .paths
+            .and_then(|p| p.cache)
+            .map(|p| expand_tilde(p, platform.home.as_deref()));
         let removal = match file.removal.and_then(|r| r.trash) {
             Some(false) => Removal::Delete,
             Some(true) | None => Removal::Trash,
@@ -380,12 +450,14 @@ impl GlobalConfig {
             log_level,
             access_tokens,
             github_handler,
-            dirs: Dirs::default_dirs(cache_override),
+            dirs: Dirs::default_dirs(platform, cache_override),
             removal,
             config_path_override: None,
+            home: platform.home.clone(),
         }
     }
 
+    /// Where `config.toml` is.
     pub fn config_file_path(&self) -> PathBuf {
         self.config_path_override
             .clone()
@@ -393,9 +465,9 @@ impl GlobalConfig {
     }
 
     /// Reads `config.toml` from the platform-conventional config dir
-    /// (built-in defaults if absent). Equivalent to `read_from(None)`.
-    pub fn read() -> Result<Self, ConfigError> {
-        Self::read_from(None)
+    /// (built-in defaults if absent). Equivalent to `read_from(None, platform)`.
+    pub fn read(platform: &PlatformDirs) -> Result<Self, ConfigError> {
+        Self::read_from(None, platform)
     }
 
     /// Reads `config.toml`, optionally from an explicit `path` instead of
@@ -405,10 +477,10 @@ impl GlobalConfig {
     /// [`Self::config_file_path`] returns `path` verbatim. Used by the CLI's
     /// `--config` flag, mainly to let integration tests point at an isolated
     /// fixture file rather than the real platform config dir.
-    pub fn read_from(path: Option<&Path>) -> Result<Self, ConfigError> {
+    pub fn read_from(path: Option<&Path>, platform: &PlatformDirs) -> Result<Self, ConfigError> {
         let resolved_path = path
             .map(Path::to_path_buf)
-            .unwrap_or_else(|| config_dir().join("config.toml"));
+            .unwrap_or_else(|| config_dir(platform).join("config.toml"));
 
         let file = match fs::read_to_string(&resolved_path) {
             Ok(s) => toml::from_str::<GlobalConfigFile>(&s)?,
@@ -416,7 +488,7 @@ impl GlobalConfig {
             Err(e) => return Err(e.into()),
         };
 
-        let mut config = Self::from_file(file);
+        let mut config = Self::from_file(file, platform);
         if let Some(p) = path {
             config.dirs.config = p
                 .parent()
@@ -427,11 +499,13 @@ impl GlobalConfig {
         Ok(config)
     }
 
+    /// Creates the config and cache directories.
     pub fn ensure_dirs(&self) -> Result<(), ConfigError> {
         self.dirs.ensure()?;
         Ok(())
     }
 
+    /// Writes `config.toml`.
     pub fn write(&self) -> Result<(), ConfigError> {
         self.ensure_dirs()?;
         let file =
@@ -477,11 +551,14 @@ impl GlobalConfig {
 /// install-directory subfolder name, or forced via `flavour_override`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InstalledProduct {
+    /// Detected from the install directory's name.
     Known(&'static ProductInfo),
+    /// Set by the profile's `flavour`.
     Overridden(Flavour),
 }
 
 impl InstalledProduct {
+    /// The flavour it plays.
     pub fn flavour(self) -> Flavour {
         match self {
             Self::Known(p) => p.flavour,
@@ -504,10 +581,15 @@ struct ProfileConfigFile {
 /// directory, and (implicitly) its own `lock.toml` (see [`ProfileConfig::lock_file_path`]).
 #[derive(Debug, Clone)]
 pub struct ProfileConfig {
+    /// The global config it belongs to.
     pub global_config: GlobalConfig,
+    /// The profile's name.
     pub profile: String,
+    /// Its `Interface/AddOns` directory.
     pub addon_dir: PathBuf,
+    /// The flavour the profile sets, if any.
     pub flavour_override: Option<Flavour>,
+    /// The WoW client it targets.
     pub product: InstalledProduct,
     /// Set only by [`Self::read_from_path`]; makes [`Self::config_file_path`]
     /// return that exact path and [`Self::lock_file_path`] a `lock.toml`
@@ -538,6 +620,8 @@ fn profile_lock_file_path(global_config: &GlobalConfig, profile: &str) -> PathBu
 }
 
 impl ProfileConfig {
+    /// A profile for `addon_dir`, which must be a writable directory. Without
+    /// `flavour_override` the flavour is detected from the install directory's name.
     pub fn new(
         global_config: GlobalConfig,
         profile: impl Into<String>,
@@ -549,7 +633,7 @@ impl ProfileConfig {
             return Err(ConfigError::EmptyProfileName);
         }
 
-        let addon_dir = expand_tilde(addon_dir.into());
+        let addon_dir = expand_tilde(addon_dir.into(), global_config.home.as_deref());
         if !is_writable_dir(&addon_dir) {
             return Err(ConfigError::AddonDirNotWritable { path: addon_dir });
         }
@@ -685,6 +769,7 @@ impl ProfileConfig {
             .collect()
     }
 
+    /// Where the profile's `profile.toml` is.
     pub fn config_file_path(&self) -> PathBuf {
         self.config_path_override
             .clone()
@@ -702,6 +787,7 @@ impl ProfileConfig {
         }
     }
 
+    /// Creates the profile's directory.
     pub fn ensure_dirs(&self) -> Result<(), ConfigError> {
         let dir = match &self.config_path_override {
             Some(path) => path
@@ -714,6 +800,7 @@ impl ProfileConfig {
         Ok(())
     }
 
+    /// Writes `profile.toml`.
     pub fn write(&self) -> Result<(), ConfigError> {
         self.ensure_dirs()?;
         let file = ProfileConfigFile {

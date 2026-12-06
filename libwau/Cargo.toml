@@ -38,7 +38,6 @@ async-trait = "0.1"
 futures-util = "0.3"
 frizbee = "0.13"
 toml = "1"
-dirs = "7"
 
 [dev-dependencies]
 tempfile = "3"

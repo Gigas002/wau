@@ -1,3 +1,6 @@
+//! `wau`, the World of Warcraft addon manager's command line. libwau does the work; this
+//! crate reads the command line, finds the config, asks and prints.
+
 mod app;
 mod cli;
 mod ctx;
@@ -5,6 +8,8 @@ mod output;
 mod progress;
 mod prompts;
 mod style;
+#[cfg(test)]
+mod testing;
 
 use clap::Parser;
 use libwau::config::LogLevel;
@@ -31,12 +36,13 @@ fn init_logging(level: LogLevel) {
 #[tokio::main]
 async fn main() {
     let cli = cli::Cli::parse();
-    let log_level = libwau::config::GlobalConfig::read_from(cli.config.as_deref())
-        .map(|g| g.log_level)
-        .unwrap_or_default();
+    let log_level =
+        libwau::config::GlobalConfig::read_from(cli.config.as_deref(), &ctx::platform_dirs())
+            .map(|g| g.log_level)
+            .unwrap_or_default();
     init_logging(log_level);
 
-    match app::run(&cli).await {
+    match app::run(&cli, &mut prompts::Terminal).await {
         Ok(exit_code) => std::process::exit(exit_code),
         Err(e) => {
             eprintln!("error: {}", style::printable_lines(&e.to_string()));

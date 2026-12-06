@@ -23,8 +23,10 @@ pub type AnyOutcome<T> = Result<T, Failure>;
 /// Either a recognized business failure or an unclassified one.
 #[derive(Debug, Clone, thiserror::Error, PartialEq, Eq)]
 pub enum Failure {
+    /// An expected failure.
     #[error(transparent)]
     Manager(#[from] ManagerError),
+    /// Anything else.
     #[error(transparent)]
     Internal(#[from] InternalError),
 }
@@ -38,6 +40,7 @@ pub enum Failure {
 pub struct InternalError(pub String);
 
 impl InternalError {
+    /// Wraps an error's message.
     pub fn new(err: impl std::fmt::Display) -> Self {
         Self(err.to_string())
     }
@@ -47,46 +50,81 @@ impl InternalError {
 /// isn't needed (keeps `results` independent of `db`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PkgRef {
+    /// The source.
     pub source: String,
+    /// The source's id.
     pub id: String,
+    /// The display name.
     pub name: String,
 }
 
 /// Expected, "business" failure modes for a package operation.
 #[derive(Debug, Clone, thiserror::Error, PartialEq, Eq)]
 pub enum ManagerError {
+    /// Already installed.
     #[error("package already installed")]
     PkgAlreadyInstalled,
 
+    /// Its folders belong to installed packages.
     #[error("{}", format_conflicts_with_installed(conflicting))]
-    PkgConflictsWithInstalled { conflicting: Vec<PkgRef> },
+    PkgConflictsWithInstalled {
+        /// The installed packages owning them.
+        conflicting: Vec<PkgRef>,
+    },
 
+    /// Its folders exist but belong to no package.
     #[error("{}", format_conflicts_with_unreconciled(folders))]
-    PkgConflictsWithUnreconciled { folders: Vec<String> },
+    PkgConflictsWithUnreconciled {
+        /// The folders.
+        folders: Vec<String>,
+    },
 
+    /// No such addon on the source.
     #[error("package does not exist")]
     PkgNonexistent,
 
+    /// The release has no usable files.
     #[error("{reason}")]
-    PkgFilesMissing { reason: String },
+    PkgFilesMissing {
+        /// Why.
+        reason: String,
+    },
 
+    /// No release fits the strategies.
     #[error("{}", format_files_not_matching(strategies))]
-    PkgFilesNotMatching { strategies: Strategies },
+    PkgFilesNotMatching {
+        /// The strategies requested.
+        strategies: Strategies,
+    },
 
+    /// Not installed.
     #[error("package is not installed")]
     PkgNotInstalled,
 
+    /// No such source.
     #[error("package source is invalid")]
     PkgSourceInvalid,
 
+    /// The source can't be used now (a token is missing, ...).
     #[error("{}", format_source_disabled(reason))]
-    PkgSourceDisabled { reason: Option<String> },
+    PkgSourceDisabled {
+        /// Why, when the source says.
+        reason: Option<String>,
+    },
 
+    /// Already on the latest version, or pinned.
     #[error("{}", format_up_to_date(*is_pinned))]
-    PkgUpToDate { is_pinned: bool },
+    PkgUpToDate {
+        /// Pinned to its version, so it won't update.
+        is_pinned: bool,
+    },
 
+    /// The source doesn't support these strategies.
     #[error("{}", format_strategies_unsupported(strategies))]
-    PkgStrategiesUnsupported { strategies: Vec<Strategy> },
+    PkgStrategiesUnsupported {
+        /// The strategies it doesn't support.
+        strategies: Vec<Strategy>,
+    },
 }
 
 impl ManagerError {

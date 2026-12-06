@@ -11,10 +11,13 @@ pub use download::{
     DownloadError, DownloadLocks, download_pkg_archive, file_uri_to_path, is_file_uri,
 };
 
+/// An archive that couldn't be opened or extracted.
 #[derive(Debug, thiserror::Error)]
 pub enum ArchiveError {
+    /// Reading the archive or writing a folder failed.
     #[error("IO: {0}")]
     Io(#[from] io::Error),
+    /// The archive isn't a valid zip.
     #[error("zip: {0}")]
     Zip(#[from] zip::result::ZipError),
 }
@@ -23,6 +26,7 @@ pub enum ArchiveError {
 /// [`OpenArchive::extract`] method that unpacks only those folders (nothing
 /// else — READMEs, `.github/`, and similar top-level junk are skipped).
 pub struct OpenArchive {
+    /// The folders at the archive's top level.
     pub top_level_folders: HashSet<String>,
     archive_path: std::path::PathBuf,
 }

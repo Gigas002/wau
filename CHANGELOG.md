@@ -4,6 +4,8 @@
 
 ### Added
 
+- `libwau`: `clock::{Clock, SystemClock, ManualClock}`, and
+  `HttpClient::with_cache_dir_and_clock`, whose cache entries expire by the clock given.
 - `[removal] trash = false` in `config.toml`, or `--no-trash` for one run, deletes removed and
   replaced addon folders outright instead of moving them to `<temp dir>/wauT`, which is a copy
   held in RAM when `/tmp` is a tmpfs and fails once it's full. `libwau`: `fs::Removal`,
@@ -15,6 +17,12 @@
 
 ### Changed
 
+- Release binaries are stripped of debug symbols (smaller).
+- `libwau`: the platform's directories come from the caller as `config::PlatformDirs`
+  (`GlobalConfig::defaults`, `read` and `read_from` take it); libwau no longer depends on
+  `dirs`. wau finds them as before.
+- Dependencies updated within their versions (TLS stays on ring, see DECISIONS.md);
+  dependabot groups its updates into one weekly pull request.
 - Dates use `jiff` instead of `chrono`, which is unmaintained (RUSTSEC-2026-0543). Lock files
   read the same; `libwau`'s date fields (`date_published`, `last_updated`, `install_time`,
   `SearchOptions::start_date`) are now `jiff::Timestamp`.
