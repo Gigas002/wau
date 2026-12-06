@@ -11,9 +11,6 @@ use std::io::IsTerminal;
 
 use owo_colors::{AnsiColors, OwoColorize};
 
-/// Whether stdout is a real terminal — the sole signal for whether to emit
-/// ANSI color codes. Piped/redirected output (including everything captured
-/// by tests) always comes back `false`.
 /// `s` with every control character replaced: line breaks and tabs by a space, the rest
 /// (ESC, BEL, C1 controls...) by `�`. Names, versions, descriptions and error text come from
 /// source APIs, the catalogue and addon `.toc` files; printed as-is, an `ESC ]` sequence in an
@@ -41,6 +38,9 @@ fn replace_controls(s: &str, keep_lines: bool) -> std::borrow::Cow<'_, str> {
         .collect()
 }
 
+/// Whether stdout is a real terminal — the sole signal for whether to emit
+/// ANSI color codes. Piped/redirected output (including everything captured
+/// by tests) always comes back `false`.
 pub fn color_enabled() -> bool {
     std::io::stdout().is_terminal()
 }
