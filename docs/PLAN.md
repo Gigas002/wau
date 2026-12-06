@@ -59,7 +59,7 @@ Unchanged: [README.md](../README.md), [docs/cli.md](cli.md).
 - [x] 1.4 The HTTP cache's `Clock` port; the tests stop sleeping.
 - [x] 1.5 The `Prompter` port; tests for sync's and init's confirms, init's picker and
       search's selection line.
-- [ ] 1.6 The template's scripts and the `crates` gate in CI; AGENTS.md's commands; §0's
+- [x] 1.6 The template's scripts and the `crates` gate in CI; AGENTS.md's commands; §0's
       Migration pending emptied.
 
 ## Verification
@@ -87,3 +87,5 @@ The command golden at every step, `scripts/gates.sh` at every commit, and
   The commands around them need the network, so the terminal prompts themselves were not
   run; `Terminal::select` returns inquire's index instead of matching the label back (the
   same pick, without the `expect`). Command golden identical.
+- 1.6: `scripts/` from the template; the crates job in `fmt-clippy.yml`; release binaries
+  stripped; §0 and AGENTS.md updated. `scripts/stress.sh 20`: 3 binaries, 0 failures.
