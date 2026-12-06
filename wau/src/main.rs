@@ -1,3 +1,6 @@
+//! `wau`, the World of Warcraft addon manager's command line. libwau does the work; this
+//! crate reads the command line, finds the config, asks and prints.
+
 mod app;
 mod cli;
 mod ctx;

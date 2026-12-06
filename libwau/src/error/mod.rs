@@ -7,11 +7,14 @@
 
 use thiserror::Error;
 
+/// An operation that couldn't even be attempted.
 #[derive(Debug, Error)]
 pub enum Error {
+    /// Reading or writing a file failed.
     #[error("IO: {0}")]
     Io(#[from] std::io::Error),
 
+    /// A JSON document didn't parse or serialise.
     #[error("JSON: {0}")]
     Json(#[from] serde_json::Error),
 }

@@ -38,29 +38,44 @@ pub(crate) fn normalise_name(s: &str) -> String {
         .collect()
 }
 
+/// One addon's identity: its source and its id there.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct AddonKey {
+    /// The source (`curse`, `github`, ...).
     pub source: String,
+    /// The source's id for the addon.
     pub id: String,
 }
 
+/// One addon in the catalogue.
 #[derive(Debug, Clone)]
 pub struct CatalogueEntry {
+    /// The source (`curse`, `github`, ...).
     pub source: String,
+    /// The source's id for the addon.
     pub id: String,
+    /// The URL slug.
     pub slug: String,
+    /// The display name.
     pub name: String,
+    /// The addon's page.
     pub url: String,
+    /// The game flavours it supports.
     pub game_flavours: Vec<Flavour>,
+    /// How often it was downloaded.
     pub download_count: u64,
+    /// When it was last updated.
     pub last_updated: Timestamp,
     /// Each entry is one combination of co-installed folder names expected
     /// for this addon. Kept as `Vec<String>` (small, order-preserving)
     /// rather than a `HashSet` — lookups are "does this name appear here",
     /// for which scanning a handful of names is simpler than hashing.
     pub folders: Vec<Vec<String>>,
+    /// The same addon on other sources.
     pub same_as: Vec<AddonKey>,
+    /// The name, normalised for matching.
     pub normalised_name: String,
+    /// A popularity score derived from the download count.
     pub derived_download_score: f64,
 }
 
@@ -97,6 +112,7 @@ struct RawCatalogue {
 /// backfilled from GitHub entries, plus derived name-normalisation and
 /// download-popularity fields.
 pub struct ComputedCatalogue {
+    /// Every addon, post-processed.
     pub entries: Vec<CatalogueEntry>,
 }
 
@@ -189,6 +205,7 @@ impl ComputedCatalogue {
         Self { entries }
     }
 
+    /// The entries by `(source, id)`.
     pub fn keyed_entries(&self) -> HashMap<(&str, &str), &CatalogueEntry> {
         self.entries
             .iter()

@@ -18,17 +18,25 @@ use tokio::sync::watch;
 #[cfg(test)]
 mod tests;
 
+/// What a progress entry tracks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ProgressKind {
+    /// Some work, counted in steps.
     Generic,
+    /// A download, counted in bytes.
     Download,
 }
 
+/// One piece of work in flight.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Progress {
+    /// What it tracks.
     pub kind: ProgressKind,
+    /// What to show next to it.
     pub label: String,
+    /// How far it got.
     pub current: u64,
+    /// How far it goes, when known.
     pub total: Option<u64>,
 }
 
@@ -49,6 +57,7 @@ impl Default for ProgressBus {
 }
 
 impl ProgressBus {
+    /// An empty bus.
     pub fn new() -> Self {
         let (tx, _) = watch::channel(HashMap::new());
         Self {

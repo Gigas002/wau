@@ -9,8 +9,11 @@ mod tests;
 /// A fetched HTTP response.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HttpResponse {
+    /// The status code.
     pub status: u16,
+    /// The headers, in the order received.
     pub headers: Vec<(String, String)>,
+    /// The body.
     pub body: Vec<u8>,
 }
 
@@ -32,12 +35,20 @@ pub enum CacheTtl {
 /// reads), 501 (Not Implemented — GitHub mislabels out-of-range as this).
 const ALLOWED_CACHE_STATUSES: [u16; 3] = [200, 206, 501];
 
+/// A request that failed.
 #[derive(Debug, thiserror::Error)]
 pub enum HttpError {
+    /// The request itself failed (connection, TLS, timeout, body).
     #[error("request: {}", with_causes(.0))]
     Reqwest(#[from] reqwest::Error),
+    /// The server answered with a status the caller can't use.
     #[error("HTTP status {status} for {url}")]
-    Status { status: u16, url: String },
+    Status {
+        /// The status code.
+        status: u16,
+        /// The URL requested.
+        url: String,
+    },
 }
 
 /// `err` followed by its `source()` chain (`a: b: c`). `reqwest`'s own
@@ -95,6 +106,8 @@ impl HttpClient {
         })
     }
 
+    /// `GET`s `url` with `headers`, through the cache as `ttl` allows. A `403` from CloudFlare
+    /// is retried once with TLS 1.3 forced.
     pub async fn get(
         &self,
         url: &str,
@@ -134,6 +147,8 @@ impl HttpClient {
         Ok(response)
     }
 
+    /// `POST`s `body` to `url` with `headers`, through the cache as `ttl` allows. A `403`
+    /// from CloudFlare is retried once with TLS 1.3 forced.
     pub async fn post(
         &self,
         url: &str,

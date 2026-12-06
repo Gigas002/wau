@@ -58,6 +58,7 @@ fn game_version_param(flavour: Flavour) -> Option<&'static str> {
     }
 }
 
+/// The `wago` source: Wago Addons' API.
 pub struct WagoAddonsResolver {
     token: Option<SecretString>,
     #[cfg(test)]
@@ -65,6 +66,7 @@ pub struct WagoAddonsResolver {
 }
 
 impl WagoAddonsResolver {
+    /// With the API key Wago Addons requires.
     pub fn new(token: Option<SecretString>) -> Self {
         Self {
             token,

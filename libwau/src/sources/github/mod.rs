@@ -233,6 +233,7 @@ fn content_range_total(headers: &[(String, String)]) -> Option<u64> {
 // Resolver
 // ============================================================================
 
+/// The `github` source: releases of GitHub repositories.
 pub struct GitHubResolver {
     token: Option<SecretString>,
     handler: GitHubHandler,
@@ -243,6 +244,7 @@ pub struct GitHubResolver {
 }
 
 impl GitHubResolver {
+    /// With an optional token, making its requests as `handler` says.
     pub fn new(token: Option<SecretString>, handler: GitHubHandler) -> Self {
         Self {
             token,

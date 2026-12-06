@@ -1,3 +1,8 @@
+//! wau's domain and use cases: World of Warcraft addons from their sources (CurseForge,
+//! GitHub, Tukui, WoWInterface, Wago, git), the catalogue, matching installed folders,
+//! downloading and installing packages, the lock file and the caches. No terminal, no
+//! command line: the `wau` binary is the frontend.
+
 pub mod cache;
 pub mod catalogue;
 pub mod config;
@@ -16,4 +21,5 @@ pub mod toc;
 
 pub use error::Error;
 
+/// A result with libwau's infrastructure [`Error`].
 pub type Result<T> = std::result::Result<T, Error>;

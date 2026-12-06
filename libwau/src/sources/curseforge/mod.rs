@@ -118,6 +118,7 @@ fn parse_iso_datetime(s: &str) -> Result<Timestamp, Failure> {
 // Resolver
 // ============================================================================
 
+/// The `curse` source: CurseForge's CFCore API.
 pub struct CurseForgeResolver {
     api_key: Option<SecretString>,
     /// Self-hosted proxy override; when set, the API key isn't required (the
@@ -126,6 +127,7 @@ pub struct CurseForgeResolver {
 }
 
 impl CurseForgeResolver {
+    /// With the API key and an optional proxy URL, which needs no key.
     pub fn new(api_key: Option<SecretString>, api_url: Option<String>) -> Self {
         Self { api_key, api_url }
     }

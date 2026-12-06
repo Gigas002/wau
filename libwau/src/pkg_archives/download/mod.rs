@@ -19,16 +19,26 @@ use crate::{
     progress::{Progress, ProgressBus, ProgressKind},
 };
 
+/// An archive that couldn't be downloaded.
 #[derive(Debug, thiserror::Error)]
 pub enum DownloadError {
+    /// The request failed.
     #[error("{0}")]
     Http(#[from] HttpError),
+    /// Writing the archive failed.
     #[error("IO: {0}")]
     Io(#[from] std::io::Error),
+    /// A `file://` URI that names no file path.
     #[error("invalid file:// URI '{0}'")]
     InvalidFileUri(String),
+    /// The server answered with a status other than success.
     #[error("download failed with status {status} for {url}")]
-    Status { status: u16, url: String },
+    Status {
+        /// The status code.
+        status: u16,
+        /// The URL requested.
+        url: String,
+    },
 }
 
 /// `true` for `file://` URLs, which are short-circuited to a direct
@@ -52,6 +62,7 @@ pub struct DownloadLocks {
 }
 
 impl DownloadLocks {
+    /// No locks held.
     pub fn new() -> Self {
         Self::default()
     }

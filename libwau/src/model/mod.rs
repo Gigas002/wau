@@ -26,14 +26,21 @@ mod tests;
 /// distinct client.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Flavour {
+    /// Retail, the current expansion.
     Mainline,
     /// WoW: Forever (`1.60.x`). Internally named "Camelot" by Blizzard.
     Forever,
+    /// Classic Era (Vanilla).
     VanillaClassic,
+    /// Burning Crusade Classic.
     TbcClassic,
+    /// Wrath of the Lich King Classic.
     WrathClassic,
+    /// Titan Reforged Classic.
     TitanClassic,
+    /// Cataclysm Classic.
     CataClassic,
+    /// Mists of Pandaria Classic.
     MistsClassic,
 }
 
@@ -41,6 +48,7 @@ impl Flavour {
     /// Alias for the current classic-progression flavour.
     pub const CLASSIC: Flavour = Flavour::MistsClassic;
 
+    /// Every flavour.
     pub const ALL: [Flavour; 8] = [
         Flavour::Mainline,
         Flavour::Forever,
@@ -52,6 +60,7 @@ impl Flavour {
         Flavour::MistsClassic,
     ];
 
+    /// The flavour as config and lock files spell it.
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Mainline => "mainline",
@@ -153,6 +162,7 @@ impl<'de> Deserialize<'de> for Flavour {
     }
 }
 
+/// A flavour name wau doesn't know.
 #[derive(Debug, thiserror::Error)]
 #[error("unknown flavour '{0}'")]
 pub struct FlavourParseError(pub String);
@@ -213,8 +223,11 @@ fn parse_version_number(s: &str) -> Option<u32> {
 /// install subfolder name it uses (e.g. `_retail_`, `_classic_era_`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ProductInfo {
+    /// Blizzard's product code.
     pub code: &'static str,
+    /// The flavour it plays.
     pub flavour: Flavour,
+    /// Its install subfolder (`_retail_`, ...).
     pub subfolder: &'static str,
 }
 
@@ -407,6 +420,7 @@ pub enum Strategy {
 }
 
 impl Strategy {
+    /// The strategy as URIs and lock files spell it.
     pub fn as_str(self) -> &'static str {
         match self {
             Self::AnyFlavour => "any_flavour",
@@ -432,12 +446,16 @@ impl Serialize for Strategy {
 /// storage shape (flag vs. pinned-version string).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Strategies {
+    /// Resolve ignoring the addon's declared flavours.
     pub any_flavour: bool,
+    /// Alpha and beta releases count, not only stable ones.
     pub any_release_type: bool,
+    /// Pin to this version.
     pub version_eq: Option<String>,
 }
 
 impl Strategies {
+    /// `true` when none is set.
     pub fn is_empty(&self) -> bool {
         !self.any_flavour && !self.any_release_type && self.version_eq.is_none()
     }
@@ -461,12 +479,16 @@ impl Strategies {
 /// Rendering hint for a source's changelog content.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ChangelogFormat {
+    /// HTML.
     Html,
+    /// Markdown.
     Markdown,
+    /// Plain text.
     Raw,
 }
 
 impl ChangelogFormat {
+    /// The format's name.
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Html => "html",
@@ -493,8 +515,11 @@ impl Serialize for ChangelogFormat {
 pub struct SourceMetadata {
     /// The source id used as `Defn::source` and the DB `pkg.source` value (e.g. `"curse"`).
     pub id: &'static str,
+    /// The display name.
     pub name: &'static str,
+    /// The strategies it supports.
     pub strategies: &'static [Strategy],
+    /// How its changelogs are written.
     pub changelog_format: ChangelogFormat,
     /// `.toc` metadata key used to cross-reference this source's id from a local
     /// addon folder (e.g. `"X-WoWI-ID"`), if the source has one.
@@ -506,7 +531,9 @@ pub struct SourceMetadata {
 /// artifact than for ordinary API calls (e.g. GitHub's octet-stream `Accept`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HeadersIntent {
+    /// An API call.
     Fetch,
+    /// An archive download.
     Download,
 }
 
@@ -518,15 +545,19 @@ pub enum HeadersIntent {
 /// path), an optional resolved id, and any requested [`Strategy`] overrides.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Defn {
+    /// The source (`curse`, `github`, ...).
     pub source: String,
+    /// What the user typed: a slug, a search term or a URL path.
     pub alias: String,
     /// Source-native id, once known — set after resolution or when reconstructed
     /// from an installed package, so re-resolution is stable even if the alias changes.
     pub id: Option<String>,
+    /// The strategies requested.
     pub strategies: Strategies,
 }
 
 impl Defn {
+    /// A definition with no id and no strategies.
     pub fn new(source: impl Into<String>, alias: impl Into<String>) -> Self {
         Self {
             source: source.into(),
@@ -625,10 +656,13 @@ fn parse_strategies(frag: &str) -> Result<Strategies, DefnParseError> {
     }
 }
 
+/// An addon URI that doesn't parse.
 #[derive(Debug, thiserror::Error)]
 pub enum DefnParseError {
+    /// Not `source:alias` (or a URL wau knows).
     #[error("invalid addon URI '{0}'")]
     Invalid(String),
+    /// Strategies wau doesn't know.
     #[error("unknown strategies: {}", .0.join(", "))]
     UnknownStrategies(Vec<String>),
 }

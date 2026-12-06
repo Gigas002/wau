@@ -9,6 +9,9 @@ use crate::{
     results::AnyOutcome,
 };
 
+#[cfg(test)]
+mod tests;
+
 /// Fetches `url` (with extra request `headers`) the way [`HttpClient::get`]
 /// used to. Overridable only in tests (mockito needs a real HTTP client to
 /// mock against — `gh` itself can't be pointed at a local server), so the

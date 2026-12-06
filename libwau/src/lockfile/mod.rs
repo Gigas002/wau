@@ -31,18 +31,28 @@ pub use models::{Pkg, PkgDep, PkgFolder, PkgLoggedVersion, PkgOptions};
 /// played for the SQLite schema.
 pub const CURRENT_VERSION: u32 = 1;
 
+/// A lock file that couldn't be read or written.
 #[derive(Debug, thiserror::Error)]
 pub enum LockError {
+    /// Reading or writing the file failed.
     #[error("IO: {0}")]
     Io(#[from] std::io::Error),
+    /// The file isn't valid TOML or doesn't match the schema.
     #[error("TOML (read): {0}")]
     TomlDe(#[from] toml::de::Error),
+    /// The packages couldn't be serialised.
     #[error("TOML (write): {0}")]
     TomlSer(#[from] toml::ser::Error),
     #[error(
         "lock file version {found} is newer than the version this build of wau supports ({supported})"
     )]
-    UnsupportedVersion { found: u32, supported: u32 },
+    /// The file was written by a newer wau.
+    UnsupportedVersion {
+        /// The file's version.
+        found: u32,
+        /// The newest version this build reads.
+        supported: u32,
+    },
 }
 
 /// On-disk shape of one `[[package]]` entry — `Pkg` minus the wrapper

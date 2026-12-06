@@ -53,7 +53,7 @@ Unchanged: [README.md](../README.md), [docs/cli.md](cli.md).
 ### 1. The layered architecture
 
 - [x] 1.1 Dependencies updated, dependabot grouped (168d09e).
-- [ ] 1.2 Workspace lints; public items documented; crate READMEs.
+- [x] 1.2 Workspace lints; public items documented; module folders; crate READMEs.
 - [ ] 1.3 `BaseDirs`: libwau drops `dirs`; wau resolves the directories. Done when the
       command golden is identical.
 - [ ] 1.4 The HTTP cache's `Clock` port; the tests stop sleeping.
@@ -71,3 +71,6 @@ The command golden at every step, `scripts/gates.sh` at every commit, and
 
 - 1.1 168d09e: the lockfile only; rustls 0.23.48 deprecates ring's provider, kept
   (DECISIONS.md).
+- 1.2: `missing_docs` warns in the workspace; libwau's 252 undocumented public items and
+  both crates' docs written; 8 single-file modules became folders, 3 of them taking their
+  tests from the parent's `tests.rs` (497 tests before and after); crate READMEs.

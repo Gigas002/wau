@@ -13,6 +13,9 @@ use std::path::{Path, PathBuf};
 
 use crate::results::{Failure, InternalError};
 
+#[cfg(test)]
+mod tests;
+
 /// Clones (or updates) `branch` of `repo_url` into `cache_dir`, sparsely
 /// checking out only `filename`, and returns the path to that file.
 pub(super) async fn resolve(

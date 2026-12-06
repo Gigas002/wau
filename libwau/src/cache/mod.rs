@@ -14,9 +14,13 @@ mod tests;
 /// One cache subdirectory this module knows about, and its on-disk usage.
 #[derive(Debug, Clone)]
 pub struct CacheCategory {
+    /// The directory's name under the cache root.
     pub name: &'static str,
+    /// What the directory holds, for people.
     pub description: &'static str,
+    /// Where it is.
     pub path: PathBuf,
+    /// Its size on disk, in bytes.
     pub bytes: u64,
 }
 

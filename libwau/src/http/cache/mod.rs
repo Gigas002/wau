@@ -14,6 +14,9 @@ use serde::{Deserialize, Serialize};
 
 use super::{CacheTtl, HttpResponse};
 
+#[cfg(test)]
+mod tests;
+
 #[derive(Debug, Serialize, Deserialize)]
 struct Meta {
     status: u16,

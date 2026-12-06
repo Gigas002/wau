@@ -44,6 +44,7 @@ fn parse_date_only(s: &str) -> Result<Timestamp, Failure> {
     Ok(midnight.timestamp())
 }
 
+/// The `tukui` source: Tukui's API.
 #[derive(Default)]
 pub struct TukuiResolver {
     /// Overridable only in tests (mockito needs a local base URL); the real
@@ -53,6 +54,7 @@ pub struct TukuiResolver {
 }
 
 impl TukuiResolver {
+    /// The source.
     pub fn new() -> Self {
         Self::default()
     }
