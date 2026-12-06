@@ -15,6 +15,8 @@
 
 ### Changed
 
+- Dependencies updated within their versions (TLS stays on ring, see DECISIONS.md);
+  dependabot groups its updates into one weekly pull request.
 - Dates use `jiff` instead of `chrono`, which is unmaintained (RUSTSEC-2026-0543). Lock files
   read the same; `libwau`'s date fields (`date_published`, `last_updated`, `install_time`,
   `SearchOptions::start_date`) are now `jiff::Timestamp`.

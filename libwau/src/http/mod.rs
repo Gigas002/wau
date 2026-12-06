@@ -314,7 +314,11 @@ fn cache_key(method: &str, url: &str, headers: &[(&str, &str)]) -> String {
 
 fn build_client(cloudflare_compat: bool) -> Result<reqwest::Client, HttpError> {
     // reqwest is built without a crypto provider (no AWS-LC); use ring. This
-    // fails only when one is installed already, which is the goal.
+    // fails only when one is installed already, which is the goal. rustls
+    // deprecates ring's provider for lacking post-quantum key exchange; the
+    // only bundled one that has it is AWS-LC, kept out on purpose
+    // (docs/DECISIONS.md, 2026-12-06).
+    #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
     let mut builder = reqwest::Client::builder()
         .user_agent(user_agent())

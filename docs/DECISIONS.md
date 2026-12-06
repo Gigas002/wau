@@ -42,3 +42,22 @@ inside and break on every refactor; fakes are asserted on results.
 selector, each option with its pros and cons, the recommended one first (AGENTS.md rule
 9); a point enters the docs only once agreed there (rule 12). **Why**: the user decides
 what matters once, with the trade-offs in view, instead of finding a guess in the code.
+
+### Dependabot: one grouped pull request
+
+**Decision** (the user): dependabot groups every Cargo update, majors included, into one
+weekly pull request, and every GitHub Actions update into another. **Why**: one pull
+request a week to review, and the lockfile moves as a whole. **Alternatives**: majors in
+pull requests of their own (more pull requests). **Cost**: a major that breaks the build
+holds the whole group until it's fixed in that pull request.
+
+## 2026-12-06 TLS stays on ring despite rustls' deprecation
+
+**Decision**: rustls 0.23.48 deprecates `crypto::ring::default_provider` because ring has
+no post-quantum key exchange; `http::build_client` keeps it, allowing the warning at that
+one call. **Why**: the bundled provider that has post-quantum key exchange is AWS-LC, a C
+library that needs cmake and is the slowest crate in the build. wau only downloads public
+addons, so harvest-now-decrypt-later attacks don't threaten anything secret except API
+tokens, which are short-lived and revocable. **Alternatives**: AWS-LC (slow build, C
+toolchain), a third-party pure-Rust provider (less audited). **Cost**: the connections use
+classical X25519 key exchange. Revisit when ring gains ML-KEM or rustls 0.24 ships.
