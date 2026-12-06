@@ -1,8 +1,8 @@
-//! `confirm`/`select_one`/`read_line` all drive real terminal I/O and aren't
-//! practically unit-testable (no TTY in CI); only the plain data carrier
-//! below has independent logic.
+//! [`Terminal`] drives real terminal I/O, so it isn't unit-tested (no TTY in CI); what's
+//! built on the [`Prompter`] port is, with the scripted fake.
 
 use super::*;
+use crate::testing::{Answer, ScriptedPrompter};
 
 #[test]
 fn choice_new_stores_label_and_value() {
@@ -30,4 +30,23 @@ fn esc_skips_but_ctrl_c_and_no_terminal_are_errors() {
         esc_as_none::<i32>(Err(InquireError::NotTTY)),
         Err(InquireError::NotTTY)
     ));
+}
+
+#[test]
+fn select_one_returns_the_picked_choice_s_value() {
+    let mut prompter = ScriptedPrompter::new([Answer::Select(1)]);
+    let choices = vec![
+        Choice::new("a", 'a'),
+        Choice::new("b", 'b'),
+        Choice::new("c", 'c'),
+    ];
+    assert_eq!(select_one(&mut prompter, "Which?", choices).unwrap(), 'b');
+    assert_eq!(prompter.asked, ["select: Which? [a | b | c]"]);
+}
+
+#[test]
+fn select_one_out_of_range_is_an_error_not_a_panic() {
+    let mut prompter = ScriptedPrompter::new([Answer::Select(5)]);
+    let choices = vec![Choice::new("a", 'a')];
+    assert!(select_one(&mut prompter, "Which?", choices).is_err());
 }

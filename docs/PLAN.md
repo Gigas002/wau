@@ -57,8 +57,8 @@ Unchanged: [README.md](../README.md), [docs/cli.md](cli.md).
 - [x] 1.3 `PlatformDirs`: libwau drops `dirs`; wau resolves the directories. Done when the
       command golden is identical.
 - [x] 1.4 The HTTP cache's `Clock` port; the tests stop sleeping.
-- [ ] 1.5 The `Prompter` port; tests for sync's confirm, init's picker and search's
-      selection line.
+- [x] 1.5 The `Prompter` port; tests for sync's and init's confirms, init's picker and
+      search's selection line.
 - [ ] 1.6 The template's scripts and the `crates` gate in CI; AGENTS.md's commands; §0's
       Migration pending emptied.
 
@@ -81,3 +81,9 @@ The command golden at every step, `scripts/gates.sh` at every commit, and
 - 1.4: `libwau::clock` (`Clock`, `SystemClock`, `ManualClock`); the HTTP cache measures
   expiry with it. The two tests that slept 5 ms move a `ManualClock`, and now check both
   sides of the expiry (fresh at 59.999 s of 60, stale at 60).
+- 1.5: `prompts::Prompter` (confirm, select by index, read a line), `prompts::Terminal`, and
+  `testing::ScriptedPrompter`; `app::run` takes the prompter. What the commands ask became
+  functions over it (`proceed`, `pick_for_group`, `pick_search_results`), with 10 tests.
+  The commands around them need the network, so the terminal prompts themselves were not
+  run; `Terminal::select` returns inquire's index instead of matching the label back (the
+  same pick, without the `expect`). Command golden identical.

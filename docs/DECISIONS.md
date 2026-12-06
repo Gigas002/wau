@@ -72,3 +72,13 @@ the real home: one test read the developer's `~/.config/wau`. **Alternatives**: 
 frontend passing wau's own directories, fully resolved (moves the fallback and `~` rules
 out of libwau, where the config's `[paths]` are read). **Cost**: three of libwau's
 `GlobalConfig` constructors take one more argument.
+
+## 2026-12-06 The prompts are a port
+
+**Decision**: the commands ask through `prompts::Prompter` (confirm, select, read a line);
+the binary passes `prompts::Terminal` (inquire and stdin), the tests a
+`testing::ScriptedPrompter`. Each question a command asks is a function over the port.
+**Why**: the questions decide what gets installed, and nothing tested them: inquire needs
+a terminal (ARCHITECTURE.md §7.7). **Alternatives**: a pty harness driving the binary
+(the commands that ask need the network first). **Cost**: one more argument down to the
+three commands that ask.

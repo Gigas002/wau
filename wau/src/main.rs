@@ -8,6 +8,8 @@ mod output;
 mod progress;
 mod prompts;
 mod style;
+#[cfg(test)]
+mod testing;
 
 use clap::Parser;
 use libwau::config::LogLevel;
@@ -40,7 +42,7 @@ async fn main() {
             .unwrap_or_default();
     init_logging(log_level);
 
-    match app::run(&cli).await {
+    match app::run(&cli, &mut prompts::Terminal).await {
         Ok(exit_code) => std::process::exit(exit_code),
         Err(e) => {
             eprintln!("error: {}", style::printable_lines(&e.to_string()));

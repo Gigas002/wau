@@ -26,7 +26,7 @@ use crate::{
     },
     ctx::{self, AppCtx, CtxError},
     output::{any_errors, format_cache_cleaned, format_cache_usage, format_results},
-    prompts::{self, Choice},
+    prompts::{self, Choice, Prompter},
     style,
 };
 
@@ -53,14 +53,15 @@ pub enum AppError {
     Other(String),
 }
 
-pub async fn run(cli: &Cli) -> Result<i32, AppError> {
+/// Runs the command `cli` names, asking through `prompter`; the exit code.
+pub async fn run(cli: &Cli, prompter: &mut dyn Prompter) -> Result<i32, AppError> {
     match &cli.command {
         Command::Install(args) => cmd_install(cli, args).await,
-        Command::Sync(args) => cmd_sync(cli, args).await,
+        Command::Sync(args) => cmd_sync(cli, args, prompter).await,
         Command::Remove(args) => cmd_remove(cli, args).await,
         Command::Replace(args) => cmd_replace(cli, args).await,
-        Command::Init(args) => cmd_init(cli, args).await,
-        Command::Search(args) => cmd_search(cli, args).await,
+        Command::Init(args) => cmd_init(cli, args, prompter).await,
+        Command::Search(args) => cmd_search(cli, args, prompter).await,
         Command::List(args) => cmd_list(cli, &args.addons, args.format).await,
         Command::Info(args) => {
             cmd_list(cli, std::slice::from_ref(&args.addon), ListFormat::Detailed).await
@@ -145,7 +146,11 @@ async fn cmd_install(cli: &Cli, args: &InstallArgs) -> Result<i32, AppError> {
     Ok(i32::from(any_errors(&results)))
 }
 
-async fn cmd_sync(cli: &Cli, args: &SyncArgs) -> Result<i32, AppError> {
+async fn cmd_sync(
+    cli: &Cli,
+    args: &SyncArgs,
+    prompter: &mut dyn Prompter,
+) -> Result<i32, AppError> {
     let app_ctx = load_ctx(cli)?;
     let AppCtx {
         profile,
@@ -188,7 +193,7 @@ async fn cmd_sync(cli: &Cli, args: &SyncArgs) -> Result<i32, AppError> {
         return Ok(i32::from(any_errors(&preview)));
     }
 
-    if !prompts::confirm("Proceed with sync?", true)? {
+    if !proceed(prompter, "Proceed with sync?", false)? {
         println!("Aborted — no changes made.");
         return Ok(0);
     }
@@ -303,7 +308,11 @@ async fn cmd_replace(cli: &Cli, args: &ReplaceArgs) -> Result<i32, AppError> {
 /// which candidate source to install (`--auto` picks the top-priority one
 /// instead) then confirms before installing; folders that never match
 /// anything are printed at the end for the user to handle by hand.
-async fn cmd_init(cli: &Cli, args: &InitArgs) -> Result<i32, AppError> {
+async fn cmd_init(
+    cli: &Cli,
+    args: &InitArgs,
+    prompter: &mut dyn Prompter,
+) -> Result<i32, AppError> {
     let global = ctx::read_global(cli)?;
 
     let targets: Vec<String> = match &cli.profile {
@@ -333,7 +342,7 @@ async fn cmd_init(cli: &Cli, args: &InitArgs) -> Result<i32, AppError> {
         if print_headers {
             println!("== {target} ==");
         }
-        if let Err(e) = reconcile_profile(&global, target, args, &mut catalogue).await {
+        if let Err(e) = reconcile_profile(&global, target, args, &mut catalogue, prompter).await {
             // Ctrl-C in a prompt stops `init`, not just this profile.
             if matches!(
                 e,
@@ -353,6 +362,7 @@ async fn reconcile_profile(
     profile_arg: &str,
     args: &InitArgs,
     catalogue: &mut Option<catalogue::ComputedCatalogue>,
+    prompter: &mut dyn Prompter,
 ) -> Result<(), AppError> {
     let profile = ctx::read_profile(global.clone(), profile_arg)?;
     let AppCtx {
@@ -427,52 +437,20 @@ async fn reconcile_profile(
                 continue;
             }
 
-            // `group.defns` is already priority-sorted, so the first
-            // resolvable one is the same pick `--auto` makes explicitly.
-            let selection = if args.auto {
-                Some(shortlist[0].0.clone())
-            } else {
-                let names: Vec<&str> = group.folders.iter().map(|f| f.name.as_str()).collect();
-                let version = group.folders.first().and_then(|f| f.toc.version.clone());
-                let prompt = style::printable(&format!(
-                    "{} [{}]",
-                    names.join(", "),
-                    version.as_deref().unwrap_or("?")
-                ))
-                .into_owned();
-                let mut choices: Vec<Choice<Option<Defn>>> = shortlist
-                    .iter()
-                    .map(|(d, c)| {
-                        Choice::new(
-                            style::printable(&format!(
-                                "{} ({})",
-                                d.as_uri(false, false),
-                                c.version
-                            ))
-                            .into_owned(),
-                            Some((*d).clone()),
-                        )
-                    })
-                    .collect();
-                choices.push(Choice::new("Skip (leave unreconciled)", None));
-                prompts::esc_as_none(prompts::select_one(&prompt, choices))?.flatten()
-            };
+            let selection = pick_for_group(prompter, group, &shortlist, args.auto)?;
             if let Some(d) = selection {
                 selections.push(d);
             }
         }
 
-        if !selections.is_empty() {
-            let proceed = args.auto || prompts::confirm("Install selected add-ons?", true)?;
-            if proceed {
-                let results = crate::progress::with_download_bars(
-                    &progress,
-                    style::color_enabled(),
-                    pkg_management::install(&mut lock, &pkg_ctx, &selections, true, false),
-                )
-                .await;
-                println!("{}", format_results(&results, style::color_enabled()));
-            }
+        if !selections.is_empty() && proceed(prompter, "Install selected add-ons?", args.auto)? {
+            let results = crate::progress::with_download_bars(
+                &progress,
+                style::color_enabled(),
+                pkg_management::install(&mut lock, &pkg_ctx, &selections, true, false),
+            )
+            .await;
+            println!("{}", format_results(&results, style::color_enabled()));
         }
 
         leftovers = matchers::get_unreconciled_folders(&lock, &profile.addon_dir, flavour);
@@ -506,7 +484,11 @@ fn print_unreconciled(leftovers: &[matchers::AddonFolder], color: bool) {
 // search
 // ============================================================================
 
-async fn cmd_search(cli: &Cli, args: &SearchArgs) -> Result<i32, AppError> {
+async fn cmd_search(
+    cli: &Cli,
+    args: &SearchArgs,
+    prompter: &mut dyn Prompter,
+) -> Result<i32, AppError> {
     let app_ctx = load_ctx(cli)?;
     let AppCtx {
         profile,
@@ -574,25 +556,11 @@ async fn cmd_search(cli: &Cli, args: &SearchArgs) -> Result<i32, AppError> {
         "{} Packages to install (eg: 1 2 3, 1-3):",
         style::marker(color)
     );
-    let input = prompts::read_line(&format!("{} ", style::marker(color)))?;
-
-    let picked = parse_selection(&input, entries.len());
-    if picked.is_empty() {
+    let selections = pick_search_results(prompter, &entries, color)?;
+    if selections.is_empty() {
         println!("Nothing selected.");
         return Ok(0);
     }
-    let selections: Vec<Defn> = picked
-        .into_iter()
-        .map(|i| {
-            let e = entries[i];
-            let alias = if e.slug.is_empty() {
-                e.id.clone()
-            } else {
-                e.slug.clone()
-            };
-            Defn::new(e.source.clone(), alias)
-        })
-        .collect();
 
     let pkg_ctx = pkg_management::Ctx {
         http: &http,
@@ -666,6 +634,68 @@ fn cmd_cache(cli: &Cli, args: &CacheArgs) -> Result<i32, AppError> {
 // ============================================================================
 // search selection parsing
 // ============================================================================
+
+/// Whether to go ahead: yes without asking when `auto`, else the person's answer (Enter
+/// says yes).
+fn proceed(prompter: &mut dyn Prompter, question: &str, auto: bool) -> Result<bool, AppError> {
+    Ok(auto || prompter.confirm(question, true)?)
+}
+
+/// Which candidate to install for one group of untracked folders: with `auto`, the first
+/// (`group.defns` is priority-sorted, so it's the best resolvable one); else the person
+/// picks one or "Skip". `Esc` skips too; Ctrl-C is an error that stops `init`.
+fn pick_for_group(
+    prompter: &mut dyn Prompter,
+    group: &matchers::MatcherGroup,
+    shortlist: &[(&Defn, &PkgCandidate)],
+    auto: bool,
+) -> Result<Option<Defn>, AppError> {
+    if auto {
+        return Ok(shortlist.first().map(|(d, _)| (*d).clone()));
+    }
+    let names: Vec<&str> = group.folders.iter().map(|f| f.name.as_str()).collect();
+    let version = group.folders.first().and_then(|f| f.toc.version.clone());
+    let prompt = style::printable(&format!(
+        "{} [{}]",
+        names.join(", "),
+        version.as_deref().unwrap_or("?")
+    ))
+    .into_owned();
+    let mut choices: Vec<Choice<Option<Defn>>> = shortlist
+        .iter()
+        .map(|(d, c)| {
+            Choice::new(
+                style::printable(&format!("{} ({})", d.as_uri(false, false), c.version))
+                    .into_owned(),
+                Some((*d).clone()),
+            )
+        })
+        .collect();
+    choices.push(Choice::new("Skip (leave unreconciled)", None));
+    Ok(prompts::esc_as_none(prompts::select_one(prompter, &prompt, choices))?.flatten())
+}
+
+/// What to install from `search`'s results: the numbers the person types (`1 2 3`,
+/// `1-3`), as definitions by slug (by id when there's no slug).
+fn pick_search_results(
+    prompter: &mut dyn Prompter,
+    entries: &[&catalogue::CatalogueEntry],
+    color: bool,
+) -> std::io::Result<Vec<Defn>> {
+    let input = prompter.read_line(&format!("{} ", style::marker(color)))?;
+    Ok(parse_selection(&input, entries.len())
+        .into_iter()
+        .map(|i| {
+            let e = entries[i];
+            let alias = if e.slug.is_empty() {
+                e.id.clone()
+            } else {
+                e.slug.clone()
+            };
+            Defn::new(e.source.clone(), alias)
+        })
+        .collect())
+}
 
 /// Parses a paru-style selection line (`"1 2 3"`, `"1,2 4-6"`, ...) against
 /// `max` results, returning 0-indexed positions into the original results

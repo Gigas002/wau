@@ -121,3 +121,201 @@ fn parse_selection_of_blank_input_is_empty() {
     assert!(parse_selection("", 5).is_empty());
     assert!(parse_selection("   ", 5).is_empty());
 }
+
+// ---------------------------------------------------------------------------
+// What the commands ask
+// ---------------------------------------------------------------------------
+
+mod asking {
+    use libwau::{
+        catalogue::CatalogueEntry,
+        matchers::{AddonFolder, MatcherGroup},
+        model::Defn,
+        sources::PkgCandidate,
+        toc::TocFile,
+    };
+
+    use super::super::{pick_for_group, pick_search_results, proceed};
+    use crate::{
+        app::AppError,
+        testing::{Answer, ScriptedPrompter},
+    };
+
+    fn folder(name: &str, version: Option<&str>) -> AddonFolder {
+        AddonFolder {
+            path: format!("/addons/{name}").into(),
+            toc: TocFile {
+                version: version.map(str::to_owned),
+                ..TocFile::default()
+            },
+            name: name.to_owned(),
+        }
+    }
+
+    fn candidate(version: &str) -> PkgCandidate {
+        PkgCandidate {
+            id: "1".into(),
+            slug: "foo".into(),
+            name: "Foo".into(),
+            description: String::new(),
+            url: String::new(),
+            download_url: String::new(),
+            date_published: jiff::Timestamp::UNIX_EPOCH,
+            version: version.into(),
+            changelog_url: String::new(),
+            deps: Vec::new(),
+        }
+    }
+
+    /// Two folders matched to two sources, best first.
+    fn group() -> (MatcherGroup, Vec<Defn>, Vec<PkgCandidate>) {
+        let defns = vec![Defn::new("curse", "foo"), Defn::new("wowi", "123")];
+        let group = MatcherGroup {
+            folders: vec![folder("Foo", Some("1.2")), folder("Foo_Options", None)],
+            defns: defns.clone(),
+        };
+        (group, defns, vec![candidate("1.2"), candidate("1.3")])
+    }
+
+    fn shortlist<'a>(
+        defns: &'a [Defn],
+        candidates: &'a [PkgCandidate],
+    ) -> Vec<(&'a Defn, &'a PkgCandidate)> {
+        defns.iter().zip(candidates).collect()
+    }
+
+    #[test]
+    fn auto_proceeds_without_asking() {
+        let mut prompter = ScriptedPrompter::default();
+        assert!(proceed(&mut prompter, "Install selected add-ons?", true).unwrap());
+        assert!(prompter.asked.is_empty());
+    }
+
+    #[test]
+    fn otherwise_proceeding_is_the_answer_and_esc_stops() {
+        for (answer, expected) in [
+            (Answer::Confirm(true), true),
+            (Answer::Confirm(false), false),
+        ] {
+            let mut prompter = ScriptedPrompter::new([answer]);
+            assert_eq!(
+                proceed(&mut prompter, "Proceed with sync?", false).unwrap(),
+                expected
+            );
+            assert_eq!(prompter.asked, ["confirm: Proceed with sync?"]);
+        }
+        let mut prompter = ScriptedPrompter::new([Answer::Cancel]);
+        assert!(matches!(
+            proceed(&mut prompter, "Proceed with sync?", false),
+            Err(AppError::Prompt(inquire::InquireError::OperationCanceled))
+        ));
+    }
+
+    #[test]
+    fn auto_takes_the_best_candidate_without_asking() {
+        let (group, defns, candidates) = group();
+        let mut prompter = ScriptedPrompter::default();
+        let pick = pick_for_group(&mut prompter, &group, &shortlist(&defns, &candidates), true);
+        assert_eq!(pick.unwrap(), Some(defns[0].clone()));
+        assert!(prompter.asked.is_empty());
+    }
+
+    #[test]
+    fn the_picker_names_the_folders_and_offers_each_candidate_and_skip() {
+        let (group, defns, candidates) = group();
+        let mut prompter = ScriptedPrompter::new([Answer::Select(1)]);
+        let pick = pick_for_group(
+            &mut prompter,
+            &group,
+            &shortlist(&defns, &candidates),
+            false,
+        );
+        assert_eq!(pick.unwrap(), Some(defns[1].clone()));
+        assert_eq!(
+            prompter.asked,
+            [format!(
+                "select: Foo, Foo_Options [1.2] [{} (1.2) | {} (1.3) | Skip (leave unreconciled)]",
+                defns[0].as_uri(false, false),
+                defns[1].as_uri(false, false)
+            )]
+        );
+    }
+
+    #[test]
+    fn skip_and_esc_leave_the_group_unreconciled() {
+        let (group, defns, candidates) = group();
+        let list = shortlist(&defns, &candidates);
+        for answer in [Answer::Select(2), Answer::Cancel] {
+            let mut prompter = ScriptedPrompter::new([answer]);
+            assert_eq!(
+                pick_for_group(&mut prompter, &group, &list, false).unwrap(),
+                None
+            );
+        }
+    }
+
+    #[test]
+    fn ctrl_c_in_the_picker_is_an_error() {
+        let (group, defns, candidates) = group();
+        let mut prompter = ScriptedPrompter::new([Answer::Interrupt]);
+        let pick = pick_for_group(
+            &mut prompter,
+            &group,
+            &shortlist(&defns, &candidates),
+            false,
+        );
+        assert!(matches!(
+            pick,
+            Err(AppError::Prompt(
+                inquire::InquireError::OperationInterrupted
+            ))
+        ));
+    }
+
+    fn entry(source: &str, id: &str, slug: &str) -> CatalogueEntry {
+        CatalogueEntry {
+            source: source.into(),
+            id: id.into(),
+            slug: slug.into(),
+            name: String::new(),
+            url: String::new(),
+            game_flavours: Vec::new(),
+            download_count: 0,
+            last_updated: jiff::Timestamp::UNIX_EPOCH,
+            folders: Vec::new(),
+            same_as: Vec::new(),
+            normalised_name: String::new(),
+            derived_download_score: 0.0,
+        }
+    }
+
+    #[test]
+    fn search_installs_the_typed_numbers_by_slug_or_id() {
+        let entries = [
+            entry("curse", "1", "foo"),
+            entry("wowi", "22", ""),
+            entry("github", "3", "a/bar"),
+        ];
+        let refs: Vec<&CatalogueEntry> = entries.iter().collect();
+        let mut prompter = ScriptedPrompter::new([Answer::Line(" 2-3 ")]);
+        let picked = pick_search_results(&mut prompter, &refs, false).unwrap();
+        assert_eq!(
+            picked,
+            [Defn::new("wowi", "22"), Defn::new("github", "a/bar")]
+        );
+        assert_eq!(prompter.asked.len(), 1);
+        assert!(prompter.asked[0].starts_with("line: "));
+    }
+
+    #[test]
+    fn search_with_nothing_typed_installs_nothing() {
+        let entries = [entry("curse", "1", "foo")];
+        let refs: Vec<&CatalogueEntry> = entries.iter().collect();
+        let mut prompter = ScriptedPrompter::new([Answer::Line("")]);
+        assert!(
+            pick_search_results(&mut prompter, &refs, false)
+                .unwrap()
+                .is_empty()
+        );
+    }
+}
