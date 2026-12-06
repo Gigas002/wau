@@ -17,6 +17,7 @@
 
 ### Changed
 
+- The CLI test suite runs with the other tests, in CI too; it was `#[ignore]`d.
 - Release binaries are stripped of debug symbols (smaller).
 - `libwau`: the platform's directories come from the caller as `config::PlatformDirs`
   (`GlobalConfig::defaults`, `read` and `read_from` take it); libwau no longer depends on

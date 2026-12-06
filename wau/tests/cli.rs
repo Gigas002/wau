@@ -10,15 +10,8 @@
 //! need network access (empty add-on dirs, no installed packages), so they
 //! stay deterministic without any HTTP mocking.
 //!
-//! Deliberately excluded from CI (`#[ignore]` on every test here — CI's
-//! `cargo test --all-features` doesn't pass `--include-ignored`, so these
-//! never run there) since spawning the compiled binary and shelling out to
-//! the filesystem is slower and more environment-sensitive than the unit
-//! suites CI already runs. Run them locally with:
-//!
-//! ```sh
-//! cargo test -p wau --test cli -- --ignored
-//! ```
+//! They run with the other tests, in CI too: each takes a fraction of a second. The binary
+//! gets its home and XDG directories inside the test's temp dir ([`isolated`]).
 
 use std::{
     fs,
@@ -58,13 +51,28 @@ fn env_copy(name: &str) -> TempDir {
     tmp
 }
 
+/// The compiled `wau` binary, run in `tmp`, with its home and XDG directories in `tmp`
+/// too: it never sees the developer's `~/.config/wau` or `~/.cache/wau`.
+fn isolated(tmp: &TempDir) -> Command {
+    let home = tmp.path().join("home");
+    fs::create_dir_all(&home).unwrap();
+    let mut command = Command::new(env!("CARGO_BIN_EXE_wau"));
+    command
+        .current_dir(tmp.path())
+        .env("HOME", &home)
+        .env("XDG_CONFIG_HOME", home.join(".config"))
+        .env("XDG_CACHE_HOME", home.join(".cache"))
+        .env("XDG_DATA_HOME", home.join(".local/share"))
+        .env("XDG_STATE_HOME", home.join(".local/state"));
+    command
+}
+
 /// Runs the compiled `wau` binary with `tmp` as its working directory —
 /// `testing/`'s fixtures are wired with paths relative to their own
 /// directory (see `testing/README.md`), so this is what makes them resolve
 /// correctly.
 fn wau(tmp: &TempDir, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_wau"))
-        .current_dir(tmp.path())
+    isolated(tmp)
         .args(args)
         .output()
         .expect("failed to run the wau binary")
@@ -87,7 +95,6 @@ fn stderr(output: &Output) -> String {
 }
 
 #[test]
-#[ignore = "spawns the real wau binary; run locally with `cargo test -p wau --test cli -- --ignored`"]
 fn list_on_a_fresh_profile_prints_nothing_and_succeeds() {
     let tmp = env_copy("retail");
     let output = wau_configured(&tmp, &["list"]);
@@ -97,7 +104,6 @@ fn list_on_a_fresh_profile_prints_nothing_and_succeeds() {
 }
 
 #[test]
-#[ignore = "spawns the real wau binary; run locally with `cargo test -p wau --test cli -- --ignored`"]
 fn sync_with_no_installed_addons_succeeds_without_network() {
     let tmp = env_copy("retail");
     let output = wau_configured(&tmp, &["sync"]);
@@ -110,7 +116,6 @@ fn sync_with_no_installed_addons_succeeds_without_network() {
 }
 
 #[test]
-#[ignore = "spawns the real wau binary; run locally with `cargo test -p wau --test cli -- --ignored`"]
 fn remove_of_a_never_installed_addon_reports_not_installed() {
     let tmp = env_copy("retail");
     let output = wau_configured(&tmp, &["remove", "curse:nonexistent-addon"]);
@@ -161,8 +166,7 @@ fn remove_foo(tmp: &TempDir, extra: &[&str]) -> (Output, PathBuf) {
     let mut args = vec!["--config", "config.toml", "--profile", "profile.toml"];
     args.extend_from_slice(extra);
     args.extend_from_slice(&["remove", "curse:foo"]);
-    let output = Command::new(env!("CARGO_BIN_EXE_wau"))
-        .current_dir(tmp.path())
+    let output = isolated(tmp)
         .env("TMPDIR", &temp_dir)
         .args(&args)
         .output()
@@ -171,7 +175,6 @@ fn remove_foo(tmp: &TempDir, extra: &[&str]) -> (Output, PathBuf) {
 }
 
 #[test]
-#[ignore = "spawns the real wau binary; run locally with `cargo test -p wau --test cli -- --ignored`"]
 fn remove_trashes_the_folder_by_default() {
     let tmp = env_copy("retail");
     let folder = install_fake_foo(&tmp);
@@ -184,7 +187,6 @@ fn remove_trashes_the_folder_by_default() {
 }
 
 #[test]
-#[ignore = "spawns the real wau binary; run locally with `cargo test -p wau --test cli -- --ignored`"]
 fn remove_with_no_trash_deletes_the_folder_outright() {
     let tmp = env_copy("retail");
     let folder = install_fake_foo(&tmp);
@@ -202,7 +204,6 @@ fn remove_with_no_trash_deletes_the_folder_outright() {
 }
 
 #[test]
-#[ignore = "spawns the real wau binary; run locally with `cargo test -p wau --test cli -- --ignored`"]
 fn removal_trash_false_in_config_deletes_the_folder_outright() {
     let tmp = env_copy("retail");
     let folder = install_fake_foo(&tmp);
@@ -218,8 +219,9 @@ fn removal_trash_false_in_config_deletes_the_folder_outright() {
     assert!(!trash.exists());
 }
 
+// Without `curseforge`, CurseForge isn't built in: it is unknown, not disabled.
+#[cfg(feature = "curseforge")]
 #[test]
-#[ignore = "spawns the real wau binary; run locally with `cargo test -p wau --test cli -- --ignored`"]
 fn replace_of_a_never_installed_addon_reports_errors_for_both_sides() {
     let tmp = env_copy("retail");
     // CurseForge has no API key in this fixture's config.toml, so it's
@@ -247,7 +249,6 @@ fn promote_to_named_profile(tmp: &TempDir, name: &str) {
 }
 
 #[test]
-#[ignore = "spawns the real wau binary; run locally with `cargo test -p wau --test cli -- --ignored`"]
 fn init_with_an_empty_addon_dir_is_a_no_op() {
     let tmp = env_copy("retail");
     promote_to_named_profile(&tmp, "retail");
@@ -259,7 +260,6 @@ fn init_with_an_empty_addon_dir_is_a_no_op() {
 }
 
 #[test]
-#[ignore = "spawns the real wau binary; run locally with `cargo test -p wau --test cli -- --ignored`"]
 fn init_list_unreconciled_reports_untracked_folders_without_network() {
     let tmp = env_copy("retail");
     promote_to_named_profile(&tmp, "retail");
@@ -287,7 +287,6 @@ fn init_list_unreconciled_reports_untracked_folders_without_network() {
 }
 
 #[test]
-#[ignore = "spawns the real wau binary; run locally with `cargo test -p wau --test cli -- --ignored`"]
 fn init_list_unreconciled_detects_forever_flavour_from_install_dir() {
     // The folder only has a `_Forever.toc`, which is invisible to any other
     // flavour — so it's only reported if `_forever_` was detected as Forever.
@@ -317,7 +316,6 @@ fn init_list_unreconciled_detects_forever_flavour_from_install_dir() {
 }
 
 #[test]
-#[ignore = "spawns the real wau binary; run locally with `cargo test -p wau --test cli -- --ignored`"]
 fn init_processes_every_configured_profile_in_one_run() {
     let tmp = env_copy("retail");
     promote_to_named_profile(&tmp, "retail");
@@ -351,7 +349,6 @@ fn init_processes_every_configured_profile_in_one_run() {
 }
 
 #[test]
-#[ignore = "spawns the real wau binary; run locally with `cargo test -p wau --test cli -- --ignored`"]
 fn init_with_explicit_profile_flag_only_reconciles_that_one() {
     let tmp = env_copy("retail");
     promote_to_named_profile(&tmp, "retail");
@@ -386,7 +383,6 @@ fn init_with_explicit_profile_flag_only_reconciles_that_one() {
 }
 
 #[test]
-#[ignore = "spawns the real wau binary; run locally with `cargo test -p wau --test cli -- --ignored`"]
 fn no_profile_flag_auto_picks_the_sole_configured_profile() {
     // Regression test: `-p` used to default to a literal "default", so any
     // command without an explicit `-p` failed outright unless a profile was
@@ -402,7 +398,6 @@ fn no_profile_flag_auto_picks_the_sole_configured_profile() {
 }
 
 #[test]
-#[ignore = "spawns the real wau binary; run locally with `cargo test -p wau --test cli -- --ignored`"]
 fn no_profile_flag_with_zero_profiles_configured_errors_clearly() {
     let tmp = env_copy("retail");
     // No `promote_to_named_profile` call: `profiles/` never gets created, so
@@ -417,7 +412,6 @@ fn no_profile_flag_with_zero_profiles_configured_errors_clearly() {
 }
 
 #[test]
-#[ignore = "spawns the real wau binary; run locally with `cargo test -p wau --test cli -- --ignored`"]
 fn no_profile_flag_with_multiple_profiles_configured_errors_listing_them() {
     let tmp = env_copy("retail");
     promote_to_named_profile(&tmp, "retail");
@@ -452,7 +446,6 @@ fn no_profile_flag_with_multiple_profiles_configured_errors_listing_them() {
 }
 
 #[test]
-#[ignore = "spawns the real wau binary; run locally with `cargo test -p wau --test cli -- --ignored`"]
 fn unconfigured_environment_errors_with_a_helpful_message() {
     let tmp = env_copy("unconfigured");
 
