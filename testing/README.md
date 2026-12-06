@@ -30,14 +30,9 @@ the copy's root), rather than running in place. Installs, DB writes, and cache f
 relative to the process's working directory, so running directly against this checked-in tree
 would dirty `git status` on every test run.
 
-Those tests are excluded from CI (`#[ignore]` on every one — CI's `cargo test --all-features`
-doesn't pass `--include-ignored`) since spawning the real binary and shelling out to the
-filesystem is slower and more environment-sensitive than the unit suites CI already runs. Run
-them locally with:
-
-```sh
-cargo test -p wau --test cli -- --ignored
-```
+They run with the other tests (`cargo test`), in CI too, in a fraction of a second. The binary
+gets its own home and XDG directories inside the temp dir, so it never reads or writes the
+developer's `~/.config/wau` or `~/.cache/wau`.
 
 ## `toc/`
 

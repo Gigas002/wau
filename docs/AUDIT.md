@@ -128,8 +128,8 @@ for f in --no-default-features "" --all-features; do
 done
 cargo doc --workspace --no-deps
 
-# CLI suite (spawns the binary on copies of testing/; keep HOME away from ~/.config)
-HOME=$(mktemp -d) cargo test -p wau --test cli -- --ignored
+# The CLI suite (wau/tests/cli.rs) runs with the tests above; it gives the binary its own
+# HOME and XDG directories.
 
 # Coverage (system LLVM tools on Arch: LLVM_COV / LLVM_PROFDATA)
 LLVM_COV=/usr/bin/llvm-cov LLVM_PROFDATA=/usr/bin/llvm-profdata \
