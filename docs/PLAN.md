@@ -1,0 +1,73 @@
+# Plan: wau
+
+## Goal
+
+Bring wau onto the layered architecture of [ARCHITECTURE.md](ARCHITECTURE.md) (§0,
+"Migration pending") without changing anything a user sees: the same commands, flags,
+output, prompts, config and lock files, cache layout and exit codes. Done when §0 lists no
+pending item and `scripts/gates.sh`, with the `crates` gate, passes.
+
+## Decisions
+
+Asked (the user, 2026-12-05, QA selector): the full migration, not boundaries only;
+dependencies to their latest versions, majors included; dependabot groups all updates
+into one pull request.
+
+Chosen (details in [DECISIONS.md](DECISIONS.md)):
+
+- libwau stops resolving the platform's directories: the frontend finds the config, cache
+  and home directories (with `dirs`) and hands them to libwau's config as `BaseDirs`.
+- The HTTP cache reads the time through a `Clock` port; tests use a `ManualClock` instead
+  of sleeping.
+- The prompts become a `Prompter` port: the terminal one (`inquire`, stdin) in the
+  binary, a scripted fake in the tests.
+- The HTTP tests keep mockito: it is a real local server (ARCHITECTURE.md §7.7), and its
+  tests exercise the real client.
+
+## Interface
+
+Unchanged: [README.md](../README.md), [docs/cli.md](cli.md).
+
+## Architecture
+
+| Crate | Module | Responsibility |
+| ----- | ------ | -------------- |
+| libwau | `config/` | Config and profiles, under the `BaseDirs` its caller gives |
+| libwau | `http/` | The client, its cache, the `Clock` port (`SystemClock`, `ManualClock`) |
+| libwau | the rest, as today | Sources, the catalogue, matching, downloads, the lockfile |
+| wau | `ctx/` | Where things live: `BaseDirs` from `dirs` |
+| wau | `prompts/` | The `Prompter` port and its terminal implementation |
+| wau | `app/`, `cli/`, `output/`, `progress/` | As today; the commands ask through a `Prompter` |
+
+**Crate rules**: [CRATES.md](CRATES.md) as agreed; no change.
+
+## Risks and unknowns
+
+| Risk | Check | Decides |
+| ---- | ----- | ------- |
+| Moving the directories changes where wau reads or writes | Every command on every `testing/` environment, plus `--help`, before and after: stdout, stderr, exit code and the files left behind | Nothing ships until they're identical |
+| The `~` expansion moves and stops working | Tests for `~` and `~/x` in `[paths].cache` and a profile's `path` | Same |
+
+## Milestones and steps
+
+### 1. The layered architecture
+
+- [x] 1.1 Dependencies updated, dependabot grouped (168d09e).
+- [ ] 1.2 Workspace lints; public items documented; crate READMEs.
+- [ ] 1.3 `BaseDirs`: libwau drops `dirs`; wau resolves the directories. Done when the
+      command golden is identical.
+- [ ] 1.4 The HTTP cache's `Clock` port; the tests stop sleeping.
+- [ ] 1.5 The `Prompter` port; tests for sync's confirm, init's picker and search's
+      selection line.
+- [ ] 1.6 The template's scripts and the `crates` gate in CI; AGENTS.md's commands; §0's
+      Migration pending emptied.
+
+## Verification
+
+The command golden at every step, `scripts/gates.sh` at every commit, and
+`scripts/stress.sh 20` before the last.
+
+## Progress
+
+- 1.1 168d09e: the lockfile only; rustls 0.23.48 deprecates ring's provider, kept
+  (DECISIONS.md).
