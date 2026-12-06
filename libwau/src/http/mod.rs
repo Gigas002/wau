@@ -2,6 +2,8 @@
 
 use std::{path::Path, sync::Arc, time::Duration};
 
+use crate::clock::{Clock, SystemClock};
+
 mod cache;
 #[cfg(test)]
 mod tests;
@@ -99,10 +101,18 @@ impl HttpClient {
     /// Caches responses under `cache_dir` per call site's requested
     /// [`CacheTtl`].
     pub fn with_cache_dir(cache_dir: &Path) -> Result<Self, HttpError> {
+        Self::with_cache_dir_and_clock(cache_dir, Arc::new(SystemClock))
+    }
+
+    /// Like [`Self::with_cache_dir`], with entries expiring by `clock`.
+    pub fn with_cache_dir_and_clock(
+        cache_dir: &Path,
+        clock: Arc<dyn Clock>,
+    ) -> Result<Self, HttpError> {
         Ok(Self {
             default: build_client(false)?,
             cloudflare_compat: build_client(true)?,
-            cache: Some(Arc::new(cache::Cache::new(&cache_dir.join("http")))),
+            cache: Some(Arc::new(cache::Cache::new(&cache_dir.join("http"), clock))),
         })
     }
 

@@ -5,6 +5,7 @@
 
 pub mod cache;
 pub mod catalogue;
+pub mod clock;
 pub mod config;
 pub mod error;
 pub mod fs;

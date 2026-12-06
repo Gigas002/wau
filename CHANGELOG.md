@@ -4,6 +4,8 @@
 
 ### Added
 
+- `libwau`: `clock::{Clock, SystemClock, ManualClock}`, and
+  `HttpClient::with_cache_dir_and_clock`, whose cache entries expire by the clock given.
 - `[removal] trash = false` in `config.toml`, or `--no-trash` for one run, deletes removed and
   replaced addon folders outright instead of moving them to `<temp dir>/wauT`, which is a copy
   held in RAM when `/tmp` is a tmpfs and fails once it's full. `libwau`: `fs::Removal`,

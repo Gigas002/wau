@@ -56,7 +56,7 @@ Unchanged: [README.md](../README.md), [docs/cli.md](cli.md).
 - [x] 1.2 Workspace lints; public items documented; module folders; crate READMEs.
 - [x] 1.3 `PlatformDirs`: libwau drops `dirs`; wau resolves the directories. Done when the
       command golden is identical.
-- [ ] 1.4 The HTTP cache's `Clock` port; the tests stop sleeping.
+- [x] 1.4 The HTTP cache's `Clock` port; the tests stop sleeping.
 - [ ] 1.5 The `Prompter` port; tests for sync's confirm, init's picker and search's
       selection line.
 - [ ] 1.6 The template's scripts and the `crates` gate in CI; AGENTS.md's commands; §0's
@@ -78,3 +78,6 @@ The command golden at every step, `scripts/gates.sh` at every commit, and
   golden (139 commands on the 6 `testing/` environments and a config under a fake home with
   `~` paths, offline) is identical. A config test read the real `~/.config/wau`; it reads
   a temp dir now. New tests for the fallbacks and `~`.
+- 1.4: `libwau::clock` (`Clock`, `SystemClock`, `ManualClock`); the HTTP cache measures
+  expiry with it. The two tests that slept 5 ms move a `ManualClock`, and now check both
+  sides of the expiry (fresh at 59.999 s of 60, stale at 60).

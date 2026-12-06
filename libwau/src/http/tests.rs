@@ -211,19 +211,18 @@ async fn get_with_a_short_ttl_refetches_after_it_expires() {
         .await;
 
     let dir = tempfile::tempdir().unwrap();
-    let client = HttpClient::with_cache_dir(dir.path()).unwrap();
+    let clock = std::sync::Arc::new(crate::clock::ManualClock::at(Duration::from_secs(
+        1_700_000_000,
+    )));
+    let client = HttpClient::with_cache_dir_and_clock(dir.path(), clock.clone()).unwrap();
     let url = format!("{}/expiring", server.url());
+    let ttl = CacheTtl::For(Duration::from_secs(60));
 
-    client
-        .get(&url, &[], CacheTtl::For(Duration::from_millis(0)))
-        .await
-        .unwrap();
-    // TTL of 0 means "expires now or in the past" — already stale on read.
-    tokio::time::sleep(Duration::from_millis(5)).await;
-    client
-        .get(&url, &[], CacheTtl::For(Duration::from_millis(0)))
-        .await
-        .unwrap();
+    client.get(&url, &[], ttl).await.unwrap();
+    clock.advance(Duration::from_secs(30));
+    client.get(&url, &[], ttl).await.unwrap(); // fresh: from the cache
+    clock.advance(Duration::from_secs(30));
+    client.get(&url, &[], ttl).await.unwrap(); // expired: fetched again
 
     mock.assert_async().await;
 }
