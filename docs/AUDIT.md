@@ -152,6 +152,7 @@ still goes through `style::printable`. Gates green at the three feature levels (
 | ------- | -------- | ------ |
 | The CLI suite (`wau/tests/cli.rs`, 16 tests, 0.1 s) was `#[ignore]`d, so CI never ran it, and it ran the binary with the developer's `HOME`. It runs with the other tests now, with its own home and XDG directories; the CurseForge test is gated on the `curseforge` feature. | low | Fixed (efeb979) |
 | `color_enabled`'s doc comment sat above `printable`, so rustdoc showed it there. | low | Fixed (45c0724) |
+| CI's deny workflow ran `cargo deny check licenses` only, while the gates run the whole `cargo deny check`. It runs the whole check now. | low | Fixed (0d21e78) |
 | Every print of source data (names, versions, descriptions, errors) still goes through `style::printable`; the other prints are wau's own text and the user's profile names. | — | OK |
 | rustls 0.23.48 deprecates its ring provider, which wau uses (DECISIONS.md). | low | Accepted (DECISIONS.md) |
 | Version: 0.2.0, already past the last release (v0.1.0). | — | OK |
