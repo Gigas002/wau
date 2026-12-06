@@ -22,8 +22,6 @@ The code predates these rules; the refactor that brings it here comes next (the 
 2026-12-05). Until it lands, this is what differs. Nothing here excuses new code from a rule:
 new code follows the rules, and a change that touches an item below moves it toward them.
 
-- **Manifests against [CRATES.md](CRATES.md)** (`check_crates.py`, run 2026-12-05 on the code as it was):
-  - `libwau` depends on `dirs`, restricted to other crates
 - **Tooling** from the template: `scripts/gates.sh` (with the `crates` gate, `scripts/check_crates.py`), `stress.sh`, `coverage.sh` and `measure.py`. Until then, the commands in AGENTS.md.
 - **Tests**: hand-written fakes at ports (§7.7) wherever a test needs time, input, a terminal or a service.
 

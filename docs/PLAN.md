@@ -16,7 +16,7 @@ into one pull request.
 Chosen (details in [DECISIONS.md](DECISIONS.md)):
 
 - libwau stops resolving the platform's directories: the frontend finds the config, cache
-  and home directories (with `dirs`) and hands them to libwau's config as `BaseDirs`.
+  and home directories (with `dirs`) and hands them to libwau's config as `PlatformDirs`.
 - The HTTP cache reads the time through a `Clock` port; tests use a `ManualClock` instead
   of sleeping.
 - The prompts become a `Prompter` port: the terminal one (`inquire`, stdin) in the
@@ -32,10 +32,10 @@ Unchanged: [README.md](../README.md), [docs/cli.md](cli.md).
 
 | Crate | Module | Responsibility |
 | ----- | ------ | -------------- |
-| libwau | `config/` | Config and profiles, under the `BaseDirs` its caller gives |
+| libwau | `config/` | Config and profiles, under the `PlatformDirs` its caller gives |
 | libwau | `http/` | The client, its cache, the `Clock` port (`SystemClock`, `ManualClock`) |
 | libwau | the rest, as today | Sources, the catalogue, matching, downloads, the lockfile |
-| wau | `ctx/` | Where things live: `BaseDirs` from `dirs` |
+| wau | `ctx/` | Where things live: `PlatformDirs` from `dirs` |
 | wau | `prompts/` | The `Prompter` port and its terminal implementation |
 | wau | `app/`, `cli/`, `output/`, `progress/` | As today; the commands ask through a `Prompter` |
 
@@ -54,7 +54,7 @@ Unchanged: [README.md](../README.md), [docs/cli.md](cli.md).
 
 - [x] 1.1 Dependencies updated, dependabot grouped (168d09e).
 - [x] 1.2 Workspace lints; public items documented; module folders; crate READMEs.
-- [ ] 1.3 `BaseDirs`: libwau drops `dirs`; wau resolves the directories. Done when the
+- [x] 1.3 `PlatformDirs`: libwau drops `dirs`; wau resolves the directories. Done when the
       command golden is identical.
 - [ ] 1.4 The HTTP cache's `Clock` port; the tests stop sleeping.
 - [ ] 1.5 The `Prompter` port; tests for sync's confirm, init's picker and search's
@@ -74,3 +74,7 @@ The command golden at every step, `scripts/gates.sh` at every commit, and
 - 1.2: `missing_docs` warns in the workspace; libwau's 252 undocumented public items and
   both crates' docs written; 8 single-file modules became folders, 3 of them taking their
   tests from the parent's `tests.rs` (497 tests before and after); crate READMEs.
+- 1.3: `config::PlatformDirs`; `dirs` moved to wau (`ctx::platform_dirs`). The command
+  golden (139 commands on the 6 `testing/` environments and a config under a fake home with
+  `~` paths, offline) is identical. A config test read the real `~/.config/wau`; it reads
+  a temp dir now. New tests for the fallbacks and `~`.

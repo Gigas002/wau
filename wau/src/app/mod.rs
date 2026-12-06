@@ -648,7 +648,7 @@ async fn cmd_list(cli: &Cli, addons: &[String], format: ListFormat) -> Result<i3
 /// profile at all — unlike every other command, `-p`/`--profile` is simply
 /// unused here.
 fn cmd_cache(cli: &Cli, args: &CacheArgs) -> Result<i32, AppError> {
-    let global = GlobalConfig::read_from(cli.config.as_deref())?;
+    let global = GlobalConfig::read_from(cli.config.as_deref(), &ctx::platform_dirs())?;
     let cache_dir = &global.dirs.cache;
     let color = style::color_enabled();
 

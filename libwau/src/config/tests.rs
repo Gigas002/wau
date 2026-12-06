@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use super::*;
 use crate::model::Flavour;
 
@@ -5,14 +7,56 @@ use crate::model::Flavour;
 // Dirs
 // ---------------------------------------------------------------------------
 
-#[test]
-fn config_dir_ends_with_app_name() {
-    assert_eq!(config_dir().file_name().unwrap(), "wau");
+/// No platform directories: nothing here may reach the real ones.
+fn none() -> PlatformDirs {
+    PlatformDirs::default()
+}
+
+fn platform_in(dir: &Path) -> PlatformDirs {
+    PlatformDirs {
+        config: Some(dir.join("config")),
+        cache: Some(dir.join("cache")),
+        home: Some(dir.join("home")),
+    }
 }
 
 #[test]
-fn cache_dir_ends_with_app_name() {
-    assert_eq!(cache_dir().file_name().unwrap(), "wau");
+fn config_and_cache_dirs_are_wau_under_the_platform_ones() {
+    let platform = platform_in(Path::new("/p"));
+    assert_eq!(config_dir(&platform), Path::new("/p/config/wau"));
+    assert_eq!(cache_dir(&platform), Path::new("/p/cache/wau"));
+}
+
+#[test]
+fn missing_platform_dirs_fall_back_to_the_working_directory() {
+    assert_eq!(config_dir(&none()), Path::new("."));
+    assert_eq!(cache_dir(&none()), Path::new("."));
+}
+
+#[test]
+fn tilde_expands_under_home_and_nothing_else_does() {
+    let home = Some(Path::new("/home/me"));
+    assert_eq!(expand_tilde("~".into(), home), Path::new("/home/me"));
+    assert_eq!(
+        expand_tilde("~/wow/x".into(), home),
+        Path::new("/home/me/wow/x")
+    );
+    assert_eq!(expand_tilde("/abs/~/x".into(), home), Path::new("/abs/~/x"));
+    assert_eq!(expand_tilde("~other/x".into(), home), Path::new("~other/x"));
+    assert_eq!(expand_tilde("~/x".into(), None), Path::new("~/x"));
+}
+
+#[test]
+fn a_tilde_addon_dir_is_under_home() {
+    let dir = tempfile::tempdir().unwrap();
+    let platform = platform_in(dir.path());
+    let addon_dir = dir.path().join("home/wow/_retail_/Interface/AddOns");
+    fs::create_dir_all(&addon_dir).unwrap();
+
+    let global = GlobalConfig::defaults(&platform);
+    let profile = ProfileConfig::new(global, "p", "~/wow/_retail_/Interface/AddOns", None).unwrap();
+    assert_eq!(profile.addon_dir, addon_dir);
+    assert_eq!(profile.product.flavour(), Flavour::Mainline);
 }
 
 // ---------------------------------------------------------------------------
@@ -56,7 +100,7 @@ fn log_level_defaults_to_warn() {
 // ---------------------------------------------------------------------------
 
 fn global_config_in(dir: &std::path::Path) -> GlobalConfig {
-    let mut config = GlobalConfig::defaults();
+    let mut config = GlobalConfig::defaults(&none());
     config.dirs = Dirs {
         cache: dir.join("cache"),
         config: dir.join("config"),
@@ -66,7 +110,7 @@ fn global_config_in(dir: &std::path::Path) -> GlobalConfig {
 
 #[test]
 fn global_config_defaults_when_no_file() {
-    let config = GlobalConfig::defaults();
+    let config = GlobalConfig::defaults(&none());
     assert_eq!(config.log_level, LogLevel::Warn);
     assert!(config.access_tokens.cfcore.is_none());
     assert!(config.access_tokens.github.is_none());
@@ -84,7 +128,7 @@ fn global_config_write_then_read_round_trips() {
 
     let raw = fs::read_to_string(config.config_file_path()).unwrap();
     let file: GlobalConfigFile = toml::from_str(&raw).unwrap();
-    let read_back = GlobalConfig::from_file(file);
+    let read_back = GlobalConfig::from_file(file, &none());
     assert_eq!(read_back.log_level, LogLevel::Debug);
     assert_eq!(read_back.access_tokens.cfcore.unwrap().expose(), "cf-key");
 }
@@ -136,7 +180,7 @@ fn global_config_github_handler_parses_gh_and_persists_it() {
         handler = "gh"
     "#;
     let file: GlobalConfigFile = toml::from_str(toml).unwrap();
-    let config = GlobalConfig::from_file(file);
+    let config = GlobalConfig::from_file(file, &none());
     assert_eq!(config.github_handler, GitHubHandler::Gh);
 
     let dir = tempfile::tempdir().unwrap();
@@ -159,9 +203,8 @@ fn global_config_paths_cache_override_expands_tilde_and_is_used() {
         cache = "~/custom-cache"
     "#;
     let file: GlobalConfigFile = toml::from_str(toml).unwrap();
-    let config = GlobalConfig::from_file(file);
-    assert!(!config.dirs.cache.starts_with("~"));
-    assert!(config.dirs.cache.ends_with("custom-cache"));
+    let config = GlobalConfig::from_file(file, &platform_in(Path::new("/p")));
+    assert_eq!(config.dirs.cache, Path::new("/p/home/custom-cache"));
 }
 
 #[test]
@@ -171,14 +214,30 @@ fn global_config_logging_level_round_trips() {
         level = "trace"
     "#;
     let file: GlobalConfigFile = toml::from_str(toml).unwrap();
-    let config = GlobalConfig::from_file(file);
+    let config = GlobalConfig::from_file(file, &none());
     assert_eq!(config.log_level, LogLevel::Trace);
 }
 
 #[test]
-fn global_config_read_from_none_matches_read() {
-    let config = GlobalConfig::read_from(None).unwrap();
-    assert_eq!(config.dirs.config, config_dir());
+fn global_config_read_from_none_reads_the_platform_config_dir() {
+    let dir = tempfile::tempdir().unwrap();
+    let platform = platform_in(dir.path());
+    fs::create_dir_all(dir.path().join("config/wau")).unwrap();
+    fs::write(
+        dir.path().join("config/wau/config.toml"),
+        "[logging]\nlevel = \"debug\"\n",
+    )
+    .unwrap();
+
+    let config = GlobalConfig::read_from(None, &platform).unwrap();
+    assert_eq!(config.log_level, LogLevel::Debug);
+    assert_eq!(config.dirs.config, dir.path().join("config/wau"));
+    assert_eq!(config.dirs.cache, dir.path().join("cache/wau"));
+    assert_eq!(
+        config.config_file_path(),
+        dir.path().join("config/wau/config.toml")
+    );
+    assert_eq!(GlobalConfig::read(&platform).unwrap().dirs, config.dirs);
 }
 
 #[test]
@@ -187,7 +246,7 @@ fn global_config_read_from_a_path_uses_its_parent_as_the_config_dir() {
     let config_path = dir.path().join("fixture-config.toml");
     fs::write(&config_path, "[logging]\nlevel = \"debug\"\n").unwrap();
 
-    let config = GlobalConfig::read_from(Some(&config_path)).unwrap();
+    let config = GlobalConfig::read_from(Some(&config_path), &none()).unwrap();
     assert_eq!(config.log_level, LogLevel::Debug);
     assert_eq!(config.dirs.config, dir.path());
     assert_eq!(config.config_file_path(), config_path);
@@ -206,7 +265,7 @@ fn unknown_config_keys_are_errors_that_name_the_key() {
         ("[log]\nlevel = \"debug\"\n", "log"),
     ] {
         fs::write(&config_path, toml).unwrap();
-        let err = GlobalConfig::read_from(Some(&config_path)).unwrap_err();
+        let err = GlobalConfig::read_from(Some(&config_path), &none()).unwrap_err();
         assert!(err.to_string().contains(key), "{toml}: {err}");
     }
 
@@ -235,12 +294,12 @@ fn removal_defaults_to_trash_and_trash_false_deletes() {
         ("[removal]\ntrash = false\n", Removal::Delete),
     ] {
         fs::write(&config_path, toml).unwrap();
-        let config = GlobalConfig::read_from(Some(&config_path)).unwrap();
+        let config = GlobalConfig::read_from(Some(&config_path), &none()).unwrap();
         assert_eq!(config.removal, removal, "{toml:?}");
     }
 
     fs::write(&config_path, "[removal]\ntrash = \"no\"\n").unwrap();
-    assert!(GlobalConfig::read_from(Some(&config_path)).is_err());
+    assert!(GlobalConfig::read_from(Some(&config_path), &none()).is_err());
 }
 
 #[test]
@@ -255,7 +314,7 @@ fn write_round_trips_removal_delete() {
         text.contains("[removal]") && text.contains("trash = false"),
         "{text}"
     );
-    let read = GlobalConfig::read_from(Some(&config.config_file_path())).unwrap();
+    let read = GlobalConfig::read_from(Some(&config.config_file_path()), &none()).unwrap();
     assert_eq!(read.removal, Removal::Delete);
 }
 
@@ -264,7 +323,7 @@ fn global_config_read_from_a_missing_path_falls_back_to_defaults() {
     let dir = tempfile::tempdir().unwrap();
     let config_path = dir.path().join("does-not-exist.toml");
 
-    let config = GlobalConfig::read_from(Some(&config_path)).unwrap();
+    let config = GlobalConfig::read_from(Some(&config_path), &none()).unwrap();
     assert_eq!(config.log_level, LogLevel::Warn);
     assert_eq!(config.config_file_path(), config_path);
 }

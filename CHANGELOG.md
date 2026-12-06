@@ -15,6 +15,9 @@
 
 ### Changed
 
+- `libwau`: the platform's directories come from the caller as `config::PlatformDirs`
+  (`GlobalConfig::defaults`, `read` and `read_from` take it); libwau no longer depends on
+  `dirs`. wau finds them as before.
 - Dependencies updated within their versions (TLS stays on ring, see DECISIONS.md);
   dependabot groups its updates into one weekly pull request.
 - Dates use `jiff` instead of `chrono`, which is unmaintained (RUSTSEC-2026-0543). Lock files

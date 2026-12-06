@@ -61,3 +61,14 @@ addons, so harvest-now-decrypt-later attacks don't threaten anything secret exce
 tokens, which are short-lived and revocable. **Alternatives**: AWS-LC (slow build, C
 toolchain), a third-party pure-Rust provider (less audited). **Cost**: the connections use
 classical X25519 key exchange. Revisit when ring gains ML-KEM or rustls 0.24 ships.
+
+## 2026-12-06 The frontend finds the platform's directories
+
+**Decision**: libwau takes the platform's config, cache and home directories as a
+`PlatformDirs` value; wau's `ctx::platform_dirs` fills it from `dirs`. libwau keeps the
+rest: wau's subfolder, the `.` fallback, `~` expansion. **Why**: `dirs` is restricted to
+the frontend (CRATES.md), and a library that reads the environment can't be tested without
+the real home: one test read the developer's `~/.config/wau`. **Alternatives**: the
+frontend passing wau's own directories, fully resolved (moves the fallback and `~` rules
+out of libwau, where the config's `[paths]` are read). **Cost**: three of libwau's
+`GlobalConfig` constructors take one more argument.

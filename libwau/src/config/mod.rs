@@ -223,11 +223,24 @@ pub struct Dirs {
     pub config: PathBuf,
 }
 
+/// The platform's base directories, as the frontend finds them (`dirs` on the
+/// desktop): libwau never looks them up itself. A missing one falls back to the
+/// working directory; a missing `home` leaves `~` paths as they are.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PlatformDirs {
+    /// The config base (`~/.config` on Linux); wau's is its `wau` subfolder.
+    pub config: Option<PathBuf>,
+    /// The cache base (`~/.cache` on Linux); wau's is its `wau` subfolder.
+    pub cache: Option<PathBuf>,
+    /// The home directory, which `~` stands for in paths from the config.
+    pub home: Option<PathBuf>,
+}
+
 impl Dirs {
-    fn default_dirs(cache_override: Option<PathBuf>) -> Self {
+    fn default_dirs(platform: &PlatformDirs, cache_override: Option<PathBuf>) -> Self {
         Self {
-            cache: cache_override.unwrap_or_else(cache_dir),
-            config: config_dir(),
+            cache: cache_override.unwrap_or_else(|| cache_dir(platform)),
+            config: config_dir(platform),
         }
     }
 
@@ -238,31 +251,35 @@ impl Dirs {
     }
 }
 
-/// Platform-conventional config base (e.g. `~/.config/wau` on Linux),
-/// resolved via the `dirs` crate; never an env var read in this crate's own
-/// code. [`GlobalConfig::read_from`] can point at a different config file
-/// entirely, in which case this default is never consulted.
-fn config_dir() -> PathBuf {
-    dirs::config_dir()
+/// Platform-conventional config base (e.g. `~/.config/wau` on Linux), under
+/// the platform's config directory. [`GlobalConfig::read_from`] can point at a
+/// different config file entirely, in which case this default is never consulted.
+fn config_dir(platform: &PlatformDirs) -> PathBuf {
+    platform
+        .config
+        .as_ref()
         .map(|d| d.join(APP_NAME))
         .unwrap_or_else(|| PathBuf::from("."))
 }
 
 /// Platform-conventional cache base (e.g. `~/.cache/wau` on Linux); the
 /// default when `[paths].cache` isn't set.
-fn cache_dir() -> PathBuf {
-    dirs::cache_dir()
+fn cache_dir(platform: &PlatformDirs) -> PathBuf {
+    platform
+        .cache
+        .as_ref()
         .map(|d| d.join(APP_NAME))
         .unwrap_or_else(|| PathBuf::from("."))
 }
 
-fn expand_tilde(path: PathBuf) -> PathBuf {
+/// `~` and `~/rest` under `home`; any other path, or no `home`, as it is.
+fn expand_tilde(path: PathBuf, home: Option<&Path>) -> PathBuf {
     let s = path.to_string_lossy().into_owned();
     if s == "~" {
-        return dirs::home_dir().unwrap_or(path);
+        return home.map(Path::to_path_buf).unwrap_or(path);
     }
     if let Some(rest) = s.strip_prefix("~/")
-        && let Some(home) = dirs::home_dir()
+        && let Some(home) = home
     {
         return home.join(rest);
     }
@@ -398,18 +415,23 @@ pub struct GlobalConfig {
     /// [`Self::config_file_path`] return that exact path instead of
     /// reconstructing it from `dirs.config`.
     config_path_override: Option<PathBuf>,
+    /// What `~` stands for in the profiles' paths.
+    home: Option<PathBuf>,
 }
 
 impl GlobalConfig {
-    /// Built-in defaults — no disk read.
-    pub fn defaults() -> Self {
-        Self::from_file(GlobalConfigFile::default())
+    /// Built-in defaults under `platform`'s directories — no disk read.
+    pub fn defaults(platform: &PlatformDirs) -> Self {
+        Self::from_file(GlobalConfigFile::default(), platform)
     }
 
-    fn from_file(file: GlobalConfigFile) -> Self {
+    fn from_file(file: GlobalConfigFile, platform: &PlatformDirs) -> Self {
         let log_level = file.logging.and_then(|l| l.level).unwrap_or_default();
 
-        let cache_override = file.paths.and_then(|p| p.cache).map(expand_tilde);
+        let cache_override = file
+            .paths
+            .and_then(|p| p.cache)
+            .map(|p| expand_tilde(p, platform.home.as_deref()));
         let removal = match file.removal.and_then(|r| r.trash) {
             Some(false) => Removal::Delete,
             Some(true) | None => Removal::Trash,
@@ -428,9 +450,10 @@ impl GlobalConfig {
             log_level,
             access_tokens,
             github_handler,
-            dirs: Dirs::default_dirs(cache_override),
+            dirs: Dirs::default_dirs(platform, cache_override),
             removal,
             config_path_override: None,
+            home: platform.home.clone(),
         }
     }
 
@@ -442,9 +465,9 @@ impl GlobalConfig {
     }
 
     /// Reads `config.toml` from the platform-conventional config dir
-    /// (built-in defaults if absent). Equivalent to `read_from(None)`.
-    pub fn read() -> Result<Self, ConfigError> {
-        Self::read_from(None)
+    /// (built-in defaults if absent). Equivalent to `read_from(None, platform)`.
+    pub fn read(platform: &PlatformDirs) -> Result<Self, ConfigError> {
+        Self::read_from(None, platform)
     }
 
     /// Reads `config.toml`, optionally from an explicit `path` instead of
@@ -454,10 +477,10 @@ impl GlobalConfig {
     /// [`Self::config_file_path`] returns `path` verbatim. Used by the CLI's
     /// `--config` flag, mainly to let integration tests point at an isolated
     /// fixture file rather than the real platform config dir.
-    pub fn read_from(path: Option<&Path>) -> Result<Self, ConfigError> {
+    pub fn read_from(path: Option<&Path>, platform: &PlatformDirs) -> Result<Self, ConfigError> {
         let resolved_path = path
             .map(Path::to_path_buf)
-            .unwrap_or_else(|| config_dir().join("config.toml"));
+            .unwrap_or_else(|| config_dir(platform).join("config.toml"));
 
         let file = match fs::read_to_string(&resolved_path) {
             Ok(s) => toml::from_str::<GlobalConfigFile>(&s)?,
@@ -465,7 +488,7 @@ impl GlobalConfig {
             Err(e) => return Err(e.into()),
         };
 
-        let mut config = Self::from_file(file);
+        let mut config = Self::from_file(file, platform);
         if let Some(p) = path {
             config.dirs.config = p
                 .parent()
@@ -610,7 +633,7 @@ impl ProfileConfig {
             return Err(ConfigError::EmptyProfileName);
         }
 
-        let addon_dir = expand_tilde(addon_dir.into());
+        let addon_dir = expand_tilde(addon_dir.into(), global_config.home.as_deref());
         if !is_writable_dir(&addon_dir) {
             return Err(ConfigError::AddonDirNotWritable { path: addon_dir });
         }

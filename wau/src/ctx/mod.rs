@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use libwau::{
-    config::{ConfigError, GlobalConfig, ProfileConfig},
+    config::{ConfigError, GlobalConfig, PlatformDirs, ProfileConfig},
     fs::Removal,
     http::{HttpClient, HttpError},
     lockfile::{LockError, LockFile},
@@ -86,10 +86,19 @@ pub fn source_config(global: &GlobalConfig) -> SourceConfig {
     }
 }
 
+/// The platform's config, cache and home directories, as `dirs` finds them.
+pub fn platform_dirs() -> PlatformDirs {
+    PlatformDirs {
+        config: dirs::config_dir(),
+        cache: dirs::cache_dir(),
+        home: dirs::home_dir(),
+    }
+}
+
 /// Reads the global config from `cli.config` (else the platform-conventional dir), with
 /// `--no-trash` applied on top of its `[removal] trash`.
 pub fn read_global(cli: &Cli) -> Result<GlobalConfig, ConfigError> {
-    let mut global = GlobalConfig::read_from(cli.config.as_deref())?;
+    let mut global = GlobalConfig::read_from(cli.config.as_deref(), &platform_dirs())?;
     if cli.no_trash {
         global.removal = Removal::Delete;
     }

@@ -976,7 +976,6 @@ name = "libwau"
 version = "0.2.0"
 dependencies = [
  "async-trait",
- "dirs",
  "frizbee",
  "futures-util",
  "jiff",
@@ -2176,6 +2175,7 @@ name = "wau"
 version = "0.2.0"
 dependencies = [
  "clap",
+ "dirs",
  "indicatif",
  "inquire",
  "jiff",
