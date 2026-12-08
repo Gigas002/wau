@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-08
+
 ### Added
 
 - `libwau`: `clock::{Clock, SystemClock, ManualClock}`, and
