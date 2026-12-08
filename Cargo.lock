@@ -1052,7 +1052,7 @@ dependencies = [
 
 [[package]]
 name = "libwau"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "async-trait",
  "frizbee",
@@ -2359,7 +2359,7 @@ dependencies = [
 
 [[package]]
 name = "wau"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "clap",
  "dirs",
