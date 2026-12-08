@@ -82,3 +82,19 @@ the binary passes `prompts::Terminal` (inquire and stdin), the tests a
 a terminal (ARCHITECTURE.md §7.7). **Alternatives**: a pty harness driving the binary
 (the commands that ask need the network first). **Cost**: one more argument down to the
 three commands that ask.
+
+## 2026-12-08 TLS switches from ring to AWS-LC
+
+**Decision** (the user): TLS moves off `ring` to rustls's default `aws-lc-rs` provider
+(`reqwest` feature `rustls`), reversing the 2026-12-06 entry. The direct `rustls`
+dependency and manual `ring::default_provider().install_default()` call in
+`http::build_client` are removed because `reqwest` now selects `aws-lc-rs` automatically.
+**Why**: `rustls` 0.23.48 deprecates its `ring` provider, `ring` has not had a release in
+over a year (`0.17.14`, March 2025), and using `reqwest`'s default `rustls` feature avoids
+carrying a deprecated provider, `#[allow(deprecated)]`, and manual provider installation
+plumbing. **Alternatives**: keeping `ring` (`#[allow(deprecated)]`, aging crypto crate);
+using `rustls-no-provider` with an explicit `aws_lc_rs` install (extra wiring for no
+benefit). **Cost**: clean builds compile `aws-lc-sys` (C/assembly library, needs cmake and
+a C compiler), and `reqwest`'s `rustls` feature leaves uncompiled optional `quinn`/`ring`
+entries in `Cargo.lock` via `quinn?/rustls-aws-lc-rs` (never built unless `http3` is
+enabled).
