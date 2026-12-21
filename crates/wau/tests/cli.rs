@@ -2,7 +2,7 @@
 //! of one of the fixture environments in `testing/` (see
 //! `testing/README.md`), exercising `--config`/`--profile` end to end the
 //! way a real invocation would — real argv parsing, real process working
-//! directory, real filesystem — rather than calling `libwau`/`wau`'s Rust
+//! directory, real filesystem — rather than calling `wau-core`/`wau`'s Rust
 //! functions directly the way the unit suites do.
 //!
 //! Every test only touches its own temp-dir copy of a fixture: never a real

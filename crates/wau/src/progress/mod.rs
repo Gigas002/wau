@@ -1,11 +1,11 @@
-//! Terminal rendering for `libwau::progress`: a multi-bar `indicatif`
+//! Terminal rendering for `wau_core::progress`: a multi-bar `indicatif`
 //! display for in-flight downloads, live for the duration of one command's
 //! operation.
 
 use std::{collections::HashMap, future::Future};
 
 use indicatif::{MultiProgress, ProgressBar, ProgressStyle};
-use libwau::progress::{ProgressBus, ProgressGroup};
+use wau_core::progress::{ProgressBus, ProgressGroup};
 
 #[cfg(test)]
 mod tests;
@@ -47,7 +47,7 @@ pub async fn with_download_bars<T>(
 
 /// Adds a bar for every id newly present in `group`, updates every id still
 /// there, and clears+drops any bar for an id that's gone (that download
-/// finished or failed — [`libwau::pkg_archives::download_pkg_archive`]
+/// finished or failed — [`wau_core::pkg_archives::download_pkg_archive`]
 /// always clears its own entry before returning).
 fn reconcile(multi: &MultiProgress, bars: &mut HashMap<u64, ProgressBar>, group: &ProgressGroup) {
     bars.retain(|id, bar| {

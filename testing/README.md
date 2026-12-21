@@ -36,7 +36,7 @@ developer's `~/.config/wau` or `~/.cache/wau`.
 
 ## `toc/`
 
-Unrelated to the environments above: raw `.toc` files (`crates/libwau/src/toc/tests.rs`'s
+Unrelated to the environments above: raw `.toc` files (`crates/wau-core/src/toc/tests.rs`'s
 `include_str!` fixtures) exercising the `.toc`-format parser itself, not a fake install tree —
 each one is a single manifest covering a different parsing case (simple, multi-client interface
 lines, flavor-specific keys, CurseForge-style provider fields, color-code stripping,

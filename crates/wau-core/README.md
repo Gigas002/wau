@@ -1,4 +1,4 @@
-# libwau
+# wau-core
 
 wau's domain and use cases: World of Warcraft addons from their sources, the catalogue,
 matching the folders already installed, downloading and installing packages, the lock file

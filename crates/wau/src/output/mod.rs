@@ -5,7 +5,7 @@
 
 use std::collections::HashMap;
 
-use libwau::{
+use wau_core::{
     cache::CacheCategory,
     catalogue::CatalogueEntry,
     lockfile::Pkg,
@@ -149,7 +149,7 @@ pub fn format_list_detailed(pkgs: &[&Pkg], color: bool) -> String {
 /// place a real version is available (from the lock file, not the
 /// catalogue), so it's shown there.
 ///
-/// [`catalogue::search::search`]: libwau::catalogue::search::search
+/// [`catalogue::search::search`]: wau_core::catalogue::search::search
 pub fn format_search_results(
     entries: &[&CatalogueEntry],
     installed_versions: &HashMap<(String, String), String>,

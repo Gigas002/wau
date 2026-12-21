@@ -184,3 +184,11 @@ Claude Code needs, and Claude Code's editing tools refuse to write through it).
 template; they were at the repository root. **Why**: the user asked for it: the root keeps
 the workspace, docs and scripts apart from the crates, and the layout matches the
 template's other projects. **Alternatives**: the crates at the root (the old layout).
+
+## 2026-12-21 `libwau` is `wau-core`
+
+**Decision**: the domain crate is `wau-core` (folder `crates/wau-core`, Rust path
+`wau_core`), the template's name for it, instead of `libwau`. **Why**: the user chose the
+template's names for this project. crates.io keeps `libwau` at its last version;
+`wau-core` is a new name there. **Alternatives**: keep `libwau` (no rename for dependents,
+but unlike the template).

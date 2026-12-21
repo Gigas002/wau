@@ -1,5 +1,5 @@
 use indicatif::MultiProgress;
-use libwau::progress::{Progress, ProgressBus, ProgressKind};
+use wau_core::progress::{Progress, ProgressBus, ProgressKind};
 
 use super::*;
 

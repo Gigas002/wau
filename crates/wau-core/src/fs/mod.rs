@@ -1,4 +1,4 @@
-//! Minimal filesystem safety helpers shared across `libwau`.
+//! Minimal filesystem safety helpers shared across `wau-core`.
 //!
 //! Removed content is moved into a temp "trash" location by default rather
 //! than hard-deleted ([`Removal`]). This is the only safety net for

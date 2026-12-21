@@ -1,6 +1,6 @@
 # Flavors
 
-A flavor (`libwau::model::Flavour`) is the WoW client track a profile targets. It decides which
+A flavor (`wau_core::model::Flavour`) is the WoW client track a profile targets. It decides which
 release files a source picks and which `.toc` files count as loadable.
 
 Each profile either auto-detects its flavor from the install subfolder in its `path` (e.g.
@@ -40,7 +40,7 @@ The install subfolder name maps to a flavor:
 | `_classic_`, `_classic_beta_`, `_classic_ptr_`                                         | `mists_classic`   |
 
 Vendor builds (`_vendor_`, `_vendor2_`, …) are also mapped; see `PRODUCTS` in
-`crates/libwau/src/model/mod.rs` for the full table. Any other folder name (e.g. a private server's
+`crates/wau-core/src/model/mod.rs` for the full table. Any other folder name (e.g. a private server's
 custom directory) needs `flavour` set explicitly.
 
 ---

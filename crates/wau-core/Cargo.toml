@@ -1,5 +1,5 @@
 [package]
-name = "libwau"
+name = "wau-core"
 version.workspace = true
 authors.workspace = true
 description.workspace = true

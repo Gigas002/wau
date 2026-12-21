@@ -22,5 +22,5 @@ pub mod toc;
 
 pub use error::Error;
 
-/// A result with libwau's infrastructure [`Error`].
+/// A result with wau-core's infrastructure [`Error`].
 pub type Result<T> = std::result::Result<T, Error>;

@@ -18,10 +18,10 @@ flowchart TD
         wau[wau]
     end
     subgraph l1 [Domain and use cases]
-        libwau[libwau]
+        wau_core[wau-core]
     end
 
-    wau --> libwau
+    wau --> wau_core
 ```
 
 ## The rules
@@ -29,8 +29,8 @@ flowchart TD
 <!-- crates:begin -->
 | Crate | Depends on | Tests also use | Restricted dependencies |
 | ----- | ---------- | -------------- | ----------------------- |
-| `libwau` |  |  | `reqwest`, `serde_json`, `toml` |
-| `wau` | `libwau` |  | `clap`, `dirs`, `indicatif`, `inquire`, `serde_json`, `tracing-subscriber` |
+| `wau-core` |  |  | `reqwest`, `serde_json`, `toml` |
+| `wau` | `wau-core` |  | `clap`, `dirs`, `indicatif`, `inquire`, `serde_json`, `tracing-subscriber` |
 <!-- crates:end -->
 
 - **Depends on**: the workspace crates a crate may use; **Tests also use**: the workspace
@@ -50,7 +50,7 @@ flowchart TD
 
 | Crate | Layer | Owns | Never |
 | ----- | ----- | ---- | ----- |
-| `libwau` | Domain and use cases | Addons: sources, the catalogue, matching, downloading and installing packages, the lockfile, the cache | argument parsing, prompts, reading the environment |
+| `wau-core` | Domain and use cases | Addons: sources, the catalogue, matching, downloading and installing packages, the lockfile, the cache | argument parsing, prompts, reading the environment |
 | `wau` | Frontend | The binary: cli, context (where things live), output, progress, prompts | addon logic |
 
 **Headless first**: everything wau does runs without a UI, so every frontend and the

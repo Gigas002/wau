@@ -1,4 +1,4 @@
-use libwau::{
+use wau_core::{
     lockfile::{Pkg, PkgDep, PkgFolder, PkgOptions},
     model::Flavour,
     results::{InternalError, ManagerError},

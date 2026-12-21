@@ -1,7 +1,7 @@
 # Sources
 
 A source is where `wau` resolves and downloads an addon from. Each one is a separate
-`libwau::sources::Resolver` implementation behind its own Cargo feature (all enabled by default);
+`wau_core::sources::Resolver` implementation behind its own Cargo feature (all enabled by default);
 building with `--no-default-features --features <list>` compiles in only the listed ones.
 
 Addons are addressed as `source:alias` (e.g. `wau install curse:big-wigs`), or as a bare URL any

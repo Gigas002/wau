@@ -10,7 +10,7 @@ onto this repository.
 
 | Crate | Layer | Owns |
 | ----- | ----- | ---- |
-| `libwau` | Domain and use cases | Addons: sources, the catalogue, matching, downloading and installing packages, the lockfile, the cache |
+| `wau-core` | Domain and use cases | Addons: sources, the catalogue, matching, downloading and installing packages, the lockfile, the cache |
 | `wau` | Frontend | The binary: cli, context (where things live), output, progress, prompts |
 
 What each may depend on, and who owns what: [CRATES.md](CRATES.md). The crates sit in

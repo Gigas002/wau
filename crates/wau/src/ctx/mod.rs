@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use libwau::{
+use wau_core::{
     config::{ConfigError, GlobalConfig, PlatformDirs, ProfileConfig},
     fs::Removal,
     http::{HttpClient, HttpError},

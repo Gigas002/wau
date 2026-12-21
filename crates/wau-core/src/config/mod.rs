@@ -224,7 +224,7 @@ pub struct Dirs {
 }
 
 /// The platform's base directories, as the frontend finds them (`dirs` on the
-/// desktop): libwau never looks them up itself. A missing one falls back to the
+/// desktop): wau-core never looks them up itself. A missing one falls back to the
 /// working directory; a missing `home` leaves `~` paths as they are.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PlatformDirs {

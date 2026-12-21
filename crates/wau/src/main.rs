@@ -1,4 +1,4 @@
-//! `wau`, the World of Warcraft addon manager's command line. libwau does the work; this
+//! `wau`, the World of Warcraft addon manager's command line. wau-core does the work; this
 //! crate reads the command line, finds the config, asks and prints.
 
 mod app;
@@ -12,7 +12,7 @@ mod style;
 mod testing;
 
 use clap::Parser;
-use libwau::config::LogLevel;
+use wau_core::config::LogLevel;
 
 /// Maps [`LogLevel`] (`config.toml`'s `[logging].level` — the only source of
 /// verbosity; no `-v` flag, no `$RUST_LOG`) onto `tracing`'s level type.
@@ -37,7 +37,7 @@ fn init_logging(level: LogLevel) {
 async fn main() {
     let cli = cli::Cli::parse();
     let log_level =
-        libwau::config::GlobalConfig::read_from(cli.config.as_deref(), &ctx::platform_dirs())
+        wau_core::config::GlobalConfig::read_from(cli.config.as_deref(), &ctx::platform_dirs())
             .map(|g| g.log_level)
             .unwrap_or_default();
     init_logging(log_level);

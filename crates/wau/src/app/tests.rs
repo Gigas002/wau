@@ -1,4 +1,4 @@
-use libwau::lockfile::{Pkg, PkgDep, PkgFolder, PkgOptions};
+use wau_core::lockfile::{Pkg, PkgDep, PkgFolder, PkgOptions};
 
 use super::*;
 
@@ -127,7 +127,7 @@ fn parse_selection_of_blank_input_is_empty() {
 // ---------------------------------------------------------------------------
 
 mod asking {
-    use libwau::{
+    use wau_core::{
         catalogue::CatalogueEntry,
         matchers::{AddonFolder, MatcherGroup},
         model::Defn,

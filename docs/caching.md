@@ -4,9 +4,9 @@
 cache, and no single place that "turns caching on." Understanding which one applies to a given
 request matters for interpreting stale results.
 
-1. HTTP responses (`libwau::http`) — API lookups, changelogs, and (via the same mechanism)
+1. HTTP responses (`wau_core::http`) — API lookups, changelogs, and (via the same mechanism)
    downloaded addon archives.
-2. The addon catalogue (`libwau::catalogue::git_cache`) — a local mirror of a git branch.
+2. The addon catalogue (`wau_core::catalogue::git_cache`) — a local mirror of a git branch.
 3. Downloaded archives — not a cache of its own; piggybacks on (1), see below.
 
 All three live under one profile-shared directory: `Dirs.cache` (`[paths].cache` in
@@ -19,7 +19,7 @@ cached under a given key).
 
 ## HTTP response cache
 
-`libwau::http::HttpClient` wraps a flat-file cache (`crates/libwau/src/http/cache/`) under
+`wau_core::http::HttpClient` wraps a flat-file cache (`crates/wau-core/src/http/cache/`) under
 `<cache_dir>/http/`: one `<hash>.meta` (JSON: status, headers, expiry) and one `<hash>.body` (raw
 bytes) per entry, keyed by a hash (`std::hash::DefaultHasher`, **not** cryptographic — fine for
 a cache key, not a security boundary) of `METHOD URL\nheader:value\n...` (headers sorted, so
@@ -58,7 +58,7 @@ The short TTLs (5–15 min) are on the calls that answer "does a new version exi
 that `wau sync`/`wau search` notice new releases promptly, long enough that repeatedly invoking
 `wau` doesn't hammer a source's API. `Indefinite` is only used where the URL itself is
 version-specific (a changelog for one exact release, a zip for one exact tagged asset) — the
-comment in `crates/libwau/src/http/mod.rs` on `CacheTtl::Indefinite` says so directly.
+comment in `crates/wau-core/src/http/mod.rs` on `CacheTtl::Indefinite` says so directly.
 
 ### Caveats
 
@@ -91,7 +91,7 @@ comment in `crates/libwau/src/http/mod.rs` on `CacheTtl::Indefinite` says so dir
 
 ## Catalogue mirror
 
-`libwau::catalogue::synchronise` no longer fetches the published catalogue JSON with a plain
+`wau_core::catalogue::synchronise` no longer fetches the published catalogue JSON with a plain
 `GET`. Instead `catalogue::git_cache::resolve` maintains a shallow, sparse `git` clone of
 [`layday/instawow-data`](https://github.com/layday/instawow-data)'s `data` branch under
 `<cache_dir>/catalogue-data`:
@@ -153,5 +153,5 @@ without another network round trip.
   replace) is done with them; only a killed process leaves one behind, and `wau cache --clean`
   removes those.
 - **No checksum verification anywhere in this path** (documented directly on
-  `crates/libwau/src/pkg_archives/download/`) — despite CurseForge exposing file hashes in its API,
+  `crates/wau-core/src/pkg_archives/download/`) — despite CurseForge exposing file hashes in its API,
   they're never checked against the downloaded bytes, cached or not.

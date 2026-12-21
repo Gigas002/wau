@@ -1043,27 +1043,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "libwau"
-version = "0.2.1"
-dependencies = [
- "async-trait",
- "frizbee",
- "futures-util",
- "jiff",
- "mockito",
- "reqwest",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror",
- "tokio",
- "toml",
- "tracing",
- "url",
- "zip",
-]
-
-[[package]]
 name = "linux-raw-sys"
 version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2374,7 +2353,6 @@ dependencies = [
  "indicatif",
  "inquire",
  "jiff",
- "libwau",
  "owo-colors",
  "serde",
  "serde_json",
@@ -2383,6 +2361,28 @@ dependencies = [
  "tokio",
  "tracing",
  "tracing-subscriber",
+ "wau-core",
+]
+
+[[package]]
+name = "wau-core"
+version = "0.2.1"
+dependencies = [
+ "async-trait",
+ "frizbee",
+ "futures-util",
+ "jiff",
+ "mockito",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "toml",
+ "tracing",
+ "url",
+ "zip",
 ]
 
 [[package]]

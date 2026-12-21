@@ -1,11 +1,11 @@
-use libwau::model::Flavour;
 use tempfile::tempdir;
+use wau_core::model::Flavour;
 
 use super::*;
 
 fn global_config_in(dir: &std::path::Path) -> GlobalConfig {
-    let mut config = GlobalConfig::defaults(&libwau::config::PlatformDirs::default());
-    config.dirs = libwau::config::Dirs {
+    let mut config = GlobalConfig::defaults(&wau_core::config::PlatformDirs::default());
+    config.dirs = wau_core::config::Dirs {
         cache: dir.join("cache"),
         config: dir.join("config"),
     };

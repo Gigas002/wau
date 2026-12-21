@@ -1,10 +1,10 @@
-//! Command dispatch onto the `libwau` API assembled by [`crate::ctx`]. No
+//! Command dispatch onto the `wau-core` API assembled by [`crate::ctx`]. No
 //! addon logic lives here beyond `Defn`/installed-package lookup glue;
-//! every actual operation delegates to `libwau`.
+//! every actual operation delegates to `wau-core`.
 
 use std::collections::{HashMap, HashSet};
 
-use libwau::{
+use wau_core::{
     cache,
     catalogue::{
         self,
@@ -40,9 +40,9 @@ pub enum AppError {
     #[error(transparent)]
     Config(#[from] ConfigError),
     #[error(transparent)]
-    Lock(#[from] libwau::lockfile::LockError),
+    Lock(#[from] wau_core::lockfile::LockError),
     #[error(transparent)]
-    Http(#[from] libwau::http::HttpError),
+    Http(#[from] wau_core::http::HttpError),
     #[error(transparent)]
     Failure(#[from] Failure),
     #[error(transparent)]

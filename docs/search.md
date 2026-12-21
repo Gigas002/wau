@@ -1,13 +1,13 @@
 # Search
 
-Two layers: `libwau::catalogue::search` is the pure fuzzy-matching/ranking algorithm over a
+Two layers: `wau_core::catalogue::search` is the pure fuzzy-matching/ranking algorithm over a
 `ComputedCatalogue`; `wau search` (`crates/wau/src/app/mod.rs`'s `cmd_search`) is the interactive
 CLI flow built on top of it — fetch the catalogue, run the search, print numbered results,
 prompt for a selection, install what's picked.
 
 ---
 
-## Catalogue fuzzy search (`libwau::catalogue::search`)
+## Catalogue fuzzy search (`wau_core::catalogue::search`)
 
 Uses [`frizbee`](https://docs.rs/frizbee)'s Smith-Waterman-based fuzzy matcher: a query's
 characters must appear, in order, somewhere in a candidate's normalised name, with bonuses for

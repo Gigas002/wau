@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/libwau", "crates/wau"]
+members = ["crates/wau-core", "crates/wau"]
 resolver = "3"
 
 [workspace.dependencies]
