@@ -39,7 +39,7 @@ Unchanged: [README.md](../README.md), [docs/cli.md](cli.md).
 | wau | `prompts/` | The `Prompter` port and its terminal implementation |
 | wau | `app/`, `cli/`, `output/`, `progress/` | As today; the commands ask through a `Prompter` |
 
-**Crate rules**: [CRATES.md](CRATES.md) as agreed; no change.
+**Crate rules**: [CRATES.md](../crates/README.md) as agreed; no change.
 
 ## Risks and unknowns
 

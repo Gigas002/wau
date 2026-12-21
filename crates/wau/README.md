@@ -5,7 +5,7 @@ command line, finds the config, asks, shows progress and prints the results. The
 logic is in wau-core.
 
 May depend on: `wau-core`; restricted libraries: `clap`, `dirs`, `indicatif`, `inquire`,
-`serde_json`, `tracing-subscriber` ([docs/CRATES.md](../../docs/CRATES.md)).
+`serde_json`, `tracing-subscriber` ([crates/README.md](../README.md)).
 
 | Module | What |
 | ------ | ---- |
