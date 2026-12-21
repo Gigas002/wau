@@ -1,7 +1,7 @@
 # Search
 
 Two layers: `libwau::catalogue::search` is the pure fuzzy-matching/ranking algorithm over a
-`ComputedCatalogue`; `wau search` (`wau/src/app/mod.rs`'s `cmd_search`) is the interactive
+`ComputedCatalogue`; `wau search` (`crates/wau/src/app/mod.rs`'s `cmd_search`) is the interactive
 CLI flow built on top of it — fetch the catalogue, run the search, print numbered results,
 prompt for a selection, install what's picked.
 
@@ -77,7 +77,7 @@ strip everything that isn't ASCII alphanumeric, casefold what's left.
 
 ## CLI flow (`wau search`)
 
-`cmd_search` (`wau/src/app/mod.rs`):
+`cmd_search` (`crates/wau/src/app/mod.rs`):
 
 1. Resolves the catalogue fresh via `catalogue::synchronise` on every invocation — not cached at
    the search-result level (only the underlying catalogue *data* is cached; see

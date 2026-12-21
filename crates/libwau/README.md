@@ -5,7 +5,7 @@ matching the folders already installed, downloading and installing packages, the
 and the caches. It has no terminal and no command line; the `wau` binary is its frontend.
 
 May depend on: no other crate of this workspace; restricted libraries: `reqwest`,
-`serde_json`, `toml` ([docs/CRATES.md](../docs/CRATES.md)).
+`serde_json`, `toml` ([docs/CRATES.md](../../docs/CRATES.md)).
 
 | Module | What |
 | ------ | ---- |

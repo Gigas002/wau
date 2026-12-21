@@ -40,7 +40,7 @@ The install subfolder name maps to a flavor:
 | `_classic_`, `_classic_beta_`, `_classic_ptr_`                                         | `mists_classic`   |
 
 Vendor builds (`_vendor_`, `_vendor2_`, …) are also mapped; see `PRODUCTS` in
-`libwau/src/model/mod.rs` for the full table. Any other folder name (e.g. a private server's
+`crates/libwau/src/model/mod.rs` for the full table. Any other folder name (e.g. a private server's
 custom directory) needs `flavour` set explicitly.
 
 ---

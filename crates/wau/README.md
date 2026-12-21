@@ -5,7 +5,7 @@ line, finds the config, asks, shows progress and prints the results. The addon l
 libwau.
 
 May depend on: `libwau`; restricted libraries: `clap`, `dirs`, `indicatif`, `inquire`,
-`serde_json`, `tracing-subscriber` ([docs/CRATES.md](../docs/CRATES.md)).
+`serde_json`, `tracing-subscriber` ([docs/CRATES.md](../../docs/CRATES.md)).
 
 | Module | What |
 | ------ | ---- |

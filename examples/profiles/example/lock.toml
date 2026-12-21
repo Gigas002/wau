@@ -6,7 +6,7 @@
 # Modeled on `Cargo.lock`: one `[[package]]` table per installed addon plus a
 # top-level `version_log` history, rather than the SQLite tables
 # (`pkg`/`pkg_options`/`pkg_folder`/`pkg_dep`/`pkg_version_log`) wau used
-# before. See libwau/src/lockfile/ for the (de)serialization code this
+# before. See crates/libwau/src/lockfile/ for the (de)serialization code this
 # example is meant to match byte-for-byte in shape (field order/names), and
 # `docs/WAU_RS_PLAN.md` for the migration rationale.
 #

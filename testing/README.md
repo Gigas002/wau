@@ -1,6 +1,6 @@
 # Integration test environments
 
-Fixture WoW installations for `wau`'s CLI integration tests (`wau/tests/cli.rs`), so those tests
+Fixture WoW installations for `wau`'s CLI integration tests (`crates/wau/tests/cli.rs`), so those tests
 never touch a real `Interface/AddOns` directory. Each subdirectory is one self-contained
 environment: a fake install tree plus its own `config.toml`/`profile.toml`, wired together with
 relative paths (`[paths].cache = "cache"`, `profile.toml`'s `path = "_retail_/Interface/AddOns"`,
@@ -24,7 +24,7 @@ with fixture `.toc` folders per test as needed.
 
 ## Usage
 
-`wau/tests/cli.rs` copies the relevant environment directory into a `tempfile::tempdir()` before
+`crates/wau/tests/cli.rs` copies the relevant environment directory into a `tempfile::tempdir()` before
 invoking the compiled `wau` binary against it (`std::process::Command`, working directory set to
 the copy's root), rather than running in place. Installs, DB writes, and cache files land
 relative to the process's working directory, so running directly against this checked-in tree
@@ -36,7 +36,7 @@ developer's `~/.config/wau` or `~/.cache/wau`.
 
 ## `toc/`
 
-Unrelated to the environments above: raw `.toc` files (`libwau/src/toc/tests.rs`'s
+Unrelated to the environments above: raw `.toc` files (`crates/libwau/src/toc/tests.rs`'s
 `include_str!` fixtures) exercising the `.toc`-format parser itself, not a fake install tree —
 each one is a single manifest covering a different parsing case (simple, multi-client interface
 lines, flavor-specific keys, CurseForge-style provider fields, color-code stripping,

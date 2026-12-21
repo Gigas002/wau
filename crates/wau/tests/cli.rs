@@ -23,8 +23,9 @@ use tempfile::TempDir;
 
 fn workspace_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .expect("wau/ has a workspace-root parent")
+        .ancestors()
+        .nth(2)
+        .expect("crates/wau/ sits two levels below the workspace root")
         .to_path_buf()
 }
 

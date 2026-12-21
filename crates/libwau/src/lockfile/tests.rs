@@ -386,7 +386,7 @@ install_time = "2026-11-19T19:07:01.123456789Z"
 fn example_lock_toml_parses_and_matches_the_documented_format() {
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../examples/profiles/example/lock.toml"
+        "/../../examples/profiles/example/lock.toml"
     );
     let raw = std::fs::read_to_string(path).unwrap();
     let data: LockFileData = toml::from_str(&raw).unwrap();
